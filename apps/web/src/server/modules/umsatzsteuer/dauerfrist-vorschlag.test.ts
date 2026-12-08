@@ -1,0 +1,107 @@
+import type postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+
+/**
+ * Vorschlag der Sondervorauszahlung aus den gesendeten Voranmeldungen des Vorjahres (§ 47 UStDV). Hochgerechnet wird ab
+ * dem Beginn der Tätigkeit, den das Gründungsdatum nennt, nicht ab der ersten Buchung (#2789). Voranmeldungen, die
+ * außerhalb von Haben abgegeben wurden, fehlen in der Summe; der Vorschlag nennt sie.
+ */
+describe.skipIf(!testDatabaseUrl)("Vorschlag der Sondervorauszahlung (Postgres)", () => {
+  let dauerfrist: typeof import("./dauerfrist.ts");
+  let zeitraum: typeof import("./zeitraum.ts");
+  let sql: postgres.Sql;
+
+  beforeAll(async () => {
+    sql = await setupTestDb();
+    dauerfrist = await import("./dauerfrist.ts");
+    zeitraum = await import("./zeitraum.ts");
+  }, 30_000);
+
+  afterAll(async () => {
+    await sql?.end();
+  });
+
+  async function firma(kontenrahmen: "SKR03" | "SKR04", versteuerung: "ist" | "soll", foundedOn: string | null) {
+    await leeren(sql)`truncate vat_extension_submissions, vat_extensions, vat_frequencies, vat_return_submissions, vat_returns,
+      journal_lines, journal_entries, company cascade`;
+    await sql`insert into company (id, name, steuernummer, bundesland, versteuerung, kontenrahmen, founded_on)
+      values (1, 'Testfirma', '198/113/10010', 'BY', ${versteuerung}, ${kontenrahmen}, ${foundedOn})`;
+    await sql`insert into vat_frequencies (year, from_month, frequency) values (2025, 1, 'monatlich'), (2026, 1, 'monatlich')`;
+  }
+
+  /** Erste Buchung, eine Einlage auf die Bank; `eroeffnung` übernimmt wie die Eröffnungsbuchung einen älteren Betrieb */
+  async function ersteBuchung(date: string, kontenrahmen: "SKR03" | "SKR04", sourceType: "manuell" | "eroeffnung" = "manuell") {
+    const [bank, einlage] = kontenrahmen === "SKR03" ? ["1200", "1890"] : ["1800", "2180"];
+    await sql.begin(async (tx) => {
+      const [e] = await tx`insert into journal_entries (date, description, source_type, source_id, kontenrahmen)
+        values (${date}, 'Start', ${sourceType}, gen_random_uuid(), ${kontenrahmen}) returning id`;
+      await tx`insert into journal_lines (entry_id, account, debit, credit) values (${e!.id}, ${bank}, 100, 0), (${e!.id}, ${einlage}, 0, 100)`;
+      await tx`update journal_entries set locked_at = now() where id = ${e!.id}`;
+    });
+  }
+
+  /** Gesendete Voranmeldung, wie sie nach einer Echtübermittlung in der Datenbank steht */
+  async function gesendet(year: number, month: number, kz83: number, kz39 = 0) {
+    await sql`insert into vat_returns (year, month, kz83, kz39, status, source, sent_at, locked_at)
+      values (${year}, ${month}, ${kz83}, ${kz39}, 'sent', 'manuell', now(), now())`;
+  }
+
+  const vorschlag = async (year: number, foundedOn: string | null) =>
+    (await dauerfrist.dauerfristOverview(year, await zeitraum.loadFrequencies(), { bundesland: "BY", foundedOn })).vorschlag;
+
+  const monate = (...months: number[]) => months.map((month) => ({ year: 2025, month }));
+
+  it("ein Elftel der Vorauszahlungen des Vorjahres zuzüglich der angerechneten Sondervorauszahlung", async () => {
+    await firma("SKR03", "soll", null);
+    await ersteBuchung("2024-03-01", "SKR03");
+    for (let month = 1; month <= 11; month++) await gesendet(2025, month, 350_000);
+    // Dezember: 4.000 € abzüglich 500 € Sondervorauszahlung; berichtigt zählt die neueste
+    await gesendet(2025, 12, 100_000, 500_000);
+    await gesendet(2025, 12, 350_000, 50_000);
+    // 11 × 3.500 + 3.500 + 500 = 42.500 € / 11 = 3.863,63 € → 3.863 €
+    expect(await vorschlag(2026, null)).toMatchObject({ vorauszahlungen: 4_200_000, angerechnet: 50_000, months: 12, periods: 12, betrag: 386_300, fehlend: [] });
+  }, 30_000);
+
+  it("ohne Gründungsdatum hochgerechnet ab der ersten Buchung im Vorjahr (§ 47 Abs. 2 UStDV)", async () => {
+    await firma("SKR03", "ist", null);
+    await ersteBuchung("2025-09-15", "SKR03");
+    for (const month of [9, 10, 11, 12]) await gesendet(2025, month, 275_000);
+    // 11.000 € in vier angefangenen Monaten → 33.000 € → 3.000 €
+    expect(await vorschlag(2026, null)).toMatchObject({ months: 4, betrag: 300_000, fehlend: [] });
+    expect(await vorschlag(2025, null)).toBeNull();
+  }, 30_000);
+
+  // #2789, Fall „spät gebucht“: Gründung am 03.03.2025, die erste Buchung erst am 14.05.2025, die Voranmeldungen für März
+  // und April mit 0 € außerhalb von Haben. Tätig war das Unternehmen ab März: zehn angefangene Monate (§ 47 Abs. 2 Satz 2
+  // UStDV). 16.000 € × 12 / 10 = 19.200 €, davon ein Elftel 1.745,45 € → 1.745 €; ab der ersten Buchung wären es acht
+  // Monate und 2.181 €.
+  it("Gründung im Vorjahr vor der ersten Buchung: hochgerechnet ab dem Gründungsdatum, fehlende Monate genannt (SKR03, Ist)", async () => {
+    await firma("SKR03", "ist", "2025-03-03");
+    await ersteBuchung("2025-05-14", "SKR03");
+    for (let month = 5; month <= 12; month++) await gesendet(2025, month, 200_000);
+    expect(await vorschlag(2026, "2025-03-03")).toMatchObject({ vorauszahlungen: 1_600_000, months: 10, periods: 8, betrag: 174_500, fehlend: monate(3, 4) });
+  }, 30_000);
+
+  // #2789, Fall „Wechsel zu Haben“: tätig seit 2019, in Haben ab 01.07.2025. Hochgerechnet wird nicht, denn tätig war das
+  // Unternehmen das ganze Jahr; die Voranmeldungen Januar bis Juni fehlen in der Summe und stehen im Vorschlag.
+  it("Wechsel zu Haben im Vorjahr: nicht hochgerechnet, Januar bis Juni fehlen (SKR04, Soll)", async () => {
+    await firma("SKR04", "soll", "2019-04-01");
+    await ersteBuchung("2025-07-01", "SKR04");
+    for (let month = 7; month <= 12; month++) await gesendet(2025, month, 150_000);
+    expect(await vorschlag(2026, "2019-04-01")).toMatchObject({ vorauszahlungen: 900_000, months: 12, periods: 6, betrag: 81_800, fehlend: monate(1, 2, 3, 4, 5, 6) });
+  }, 30_000);
+
+  it("ohne Gründungsdatum, mit Eröffnungsbuchung: ein älterer Betrieb, nicht hochgerechnet", async () => {
+    await firma("SKR04", "ist", null);
+    await ersteBuchung("2025-07-01", "SKR04", "eroeffnung");
+    for (let month = 7; month <= 12; month++) await gesendet(2025, month, 150_000);
+    expect(await vorschlag(2026, null)).toMatchObject({ months: 12, betrag: 81_800, fehlend: monate(1, 2, 3, 4, 5, 6) });
+  }, 30_000);
+
+  it("Gründung im Jahr selbst: kein Vorschlag, es zählen die zu erwartenden Vorauszahlungen (§ 47 Abs. 3 UStDV)", async () => {
+    await firma("SKR03", "soll", "2026-02-01");
+    await ersteBuchung("2025-12-15", "SKR03");
+    expect(await vorschlag(2026, "2026-02-01")).toBeNull();
+  }, 30_000);
+});

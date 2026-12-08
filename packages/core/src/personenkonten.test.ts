@@ -8,6 +8,7 @@ import {
   personenkontenBetroffen,
   personenkontenIm,
   personenkontoProblem,
+  personenkontoRolle,
 } from "./personenkonten.ts";
 import { ACCOUNTS } from "./posting.ts";
 
@@ -44,6 +45,7 @@ describe("Personenkonten im Journal (#2777)", () => {
   it("erkennt fünfstellige Debitoren und Kreditoren, keine Sachkonten und keine anderen Längen", () => {
     for (const konto of ["10000", "10001", "69999", "70000", "70001", "99999"]) expect(istPersonenkonto(konto), konto).toBe(true);
     for (const konto of ["1200", "3300", "9999", "09999", "100000", "7000a", ""]) expect(istPersonenkonto(konto), konto).toBe(false);
+    expect(["10000", "69999", "70000", "99999", "1400"].map(personenkontoRolle)).toEqual(["debitor", "debitor", "kreditor", "kreditor", null]);
   });
 
   it.each(["SKR03", "SKR04"] as const)("%s: offene Posten stehen auf den Sammelkonten oder auf Personenkonten", (kr) => {

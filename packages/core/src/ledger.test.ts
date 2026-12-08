@@ -85,7 +85,18 @@ describe("Konten", () => {
     }
     expect(saldoAnzeige(kr, "70001", -20_000)).toEqual({ betrag: 20_000, hinweis: "Schuld" });
     // Eine offene Rechnung auf einem Kreditor ist weder Ertrag noch Aufwand in den Kacheln
-    const kreditor = { kontenrahmen: kr, account: "70001", name: "", eroeffnung: 0, vortrag: 0, soll: 0, haben: 20_000, sollJahr: 0, habenJahr: 20_000, saldo: -20_000 };
+    const kreditor = {
+      kontenrahmen: kr,
+      account: "70001",
+      name: "",
+      eroeffnung: 0,
+      vortrag: 0,
+      soll: 0,
+      haben: 20_000,
+      sollJahr: 0,
+      habenJahr: 20_000,
+      saldo: -20_000,
+    };
     expect(kontenkennzahlen([kreditor])).toMatchObject({ ertraege: 0, aufwand: 0 });
   });
 

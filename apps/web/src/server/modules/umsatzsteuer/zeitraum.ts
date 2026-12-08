@@ -134,19 +134,22 @@ export interface FrequencyOverview {
 }
 
 /** Einstellung und Vorschlag für ein Jahr, für die Seite der Voranmeldung */
+/**
+ * Tag der ersten Buchung und ob es eine Eröffnungsbuchung gibt: Sie übernimmt Bestände eines älteren Betriebs, dann gibt
+ * es kein Gründungsjahr in Haben. Für die Vorschläge zum Voranmeldungszeitraum und zur Sondervorauszahlung.
+ */
+export async function ersteBuchung(q: Db | Tx = db): Promise<{ date: string | null; eroeffnung: boolean }> {
+  const e = schema.journalEntries;
+  const [first] = await q.select({ date: min(e.date), eroeffnung: sql<boolean | null>`bool_or(${e.sourceType} = 'eroeffnung')` }).from(e);
+  return { date: first?.date ?? null, eroeffnung: Boolean(first?.eroeffnung) };
+}
+
 export async function frequencyOverview(year: number, settings?: VatFrequencySetting[]): Promise<FrequencyOverview> {
   const all = settings ?? (await loadFrequencies());
-  const e = schema.journalEntries;
-  const [first] = await db
-    .select({
-      date: min(e.date),
-      // Eine Eröffnungsbuchung übernimmt Bestände eines älteren Betriebs: dann gibt es kein Gründungsjahr in Haben
-      eroeffnung: sql<boolean>`bool_or(${e.sourceType} = 'eroeffnung')`,
-    })
-    .from(e);
-  const firstEntry = first?.date?.slice(0, 7) ?? null;
+  const first = await ersteBuchung();
+  const firstEntry = first.date?.slice(0, 7) ?? null;
   const hasPreviousYear = firstEntry !== null && kalenderjahr(firstEntry) < year;
-  const firstActivity = first?.eroeffnung ? null : firstEntry;
+  const firstActivity = first.eroeffnung ? null : firstEntry;
   const previousYearTax = hasPreviousYear ? await yearTax(year - 1) : null;
   return {
     year,

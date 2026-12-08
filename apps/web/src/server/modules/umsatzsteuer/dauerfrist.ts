@@ -2,7 +2,9 @@ import {
   ACCOUNTS,
   dauerfristActive,
   dauerfristFrequency,
+  fehlendeVoranmeldungen,
   filingPeriodsOfYear,
+  monateMitTaetigkeit,
   sondervorauszahlung,
   sondervorauszahlungFor,
   sondervorauszahlungTermin,
@@ -14,16 +16,15 @@ import {
   type VatFrequencySetting,
   type VatPeriod,
   kalenderjahrZeitraum,
-  kalenderjahr,
 } from "@haben/core";
 import { buildDauerfristXml, type ElsterClient, type ElsterResult } from "@haben/elster";
-import { and, desc, eq, min, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { PRODUKT_VERSION, uebermitteln, type ElsterVorgang } from "../elster/index.ts";
-import { companyIssueSentences, loadCompany } from "../stammdaten/index.ts";
+import { companyIssueSentences, kleinunternehmerHistory, lastDayOfMonth, loadCompany } from "../stammdaten/index.ts";
 import { VatError } from "./vat.ts";
-import { loadFrequencies } from "./zeitraum.ts";
+import { ersteBuchung, loadFrequencies } from "./zeitraum.ts";
 import { dauerfristEuerHinweis } from "./dauerfrist-euer-hinweis.ts";
 
 /*
@@ -104,7 +105,7 @@ export async function kz39For(period: VatPeriod, q: Db | Tx = db): Promise<Cents
 }
 
 /** Summe der Vorauszahlungen eines Jahres: je Zeitraum die zuletzt gesendete Voranmeldung, mit dem Abzug in Kz 39 */
-async function vorauszahlungen(year: number): Promise<{ kz83: Cents; kz39: Cents; periods: number }> {
+async function vorauszahlungen(year: number): Promise<{ kz83: Cents; kz39: Cents; gesendet: VatPeriod[] }> {
   const sent = await db
     .select({ month: schema.vatReturns.month, kz83: schema.vatReturns.kz83, kz39: schema.vatReturns.kz39 })
     .from(schema.vatReturns)
@@ -113,7 +114,11 @@ async function vorauszahlungen(year: number): Promise<{ kz83: Cents; kz39: Cents
   const latest = new Map<number, { kz83: Cents; kz39: Cents }>();
   for (const row of sent) if (!latest.has(row.month)) latest.set(row.month, row);
   const values = [...latest.values()];
-  return { kz83: values.reduce((s, v) => s + v.kz83, 0), kz39: values.reduce((s, v) => s + v.kz39, 0), periods: latest.size };
+  return {
+    kz83: values.reduce((s, v) => s + v.kz83, 0),
+    kz39: values.reduce((s, v) => s + v.kz39, 0),
+    gesendet: [...latest.keys()].map((month) => ({ year, month })),
+  };
 }
 
 export interface SondervorauszahlungVorschlag {
@@ -121,19 +126,34 @@ export interface SondervorauszahlungVorschlag {
   vorauszahlungen: Cents;
   angerechnet: Cents;
   months: number;
-  /** Gesendete Voranmeldungen des Vorjahres; fehlen welche, ist die Summe unvollständig */
+  /** Gesendete Voranmeldungen des Vorjahres */
   periods: number;
+  /** Zeiträume des Vorjahres ab dem Beginn der Tätigkeit ohne Voranmeldung in Haben; dann ist die Summe unvollständig */
+  fehlend: VatPeriod[];
 }
 
-/** Vorschlag nach § 47 UStDV aus den gesendeten Voranmeldungen des Vorjahres; null ohne Tätigkeit im Vorjahr */
-export async function sondervorauszahlungVorschlag(year: number): Promise<SondervorauszahlungVorschlag | null> {
-  const [first] = await db.select({ date: min(schema.journalEntries.date) }).from(schema.journalEntries);
-  const start = first?.date ?? null;
-  if (!start || kalenderjahr(start) >= year) return null;
-  // Angefangene Monate zählen voll (§ 47 Abs. 2 Satz 2 UStDV)
-  const months = kalenderjahr(start) === year - 1 ? 13 - Number(start.slice(5, 7)) : 12;
-  const { kz83, kz39, periods } = await vorauszahlungen(year - 1);
-  return { betrag: sondervorauszahlung({ vorauszahlungen: kz83, angerechnet: kz39, months }), vorauszahlungen: kz83, angerechnet: kz39, months, periods };
+/**
+ * Vorschlag nach § 47 UStDV aus den gesendeten Voranmeldungen des Vorjahres; null ohne Tätigkeit im Vorjahr. Die Monate
+ * zählen ab dem Gründungsdatum (`monateMitTaetigkeit`), die fehlenden Voranmeldungen nach den Zeiträumen des Vorjahres.
+ */
+export async function sondervorauszahlungVorschlag(
+  year: number,
+  frequencies: readonly VatFrequencySetting[],
+  foundedOn: string | null,
+): Promise<SondervorauszahlungVorschlag | null> {
+  const first = await ersteBuchung();
+  const months = monateMitTaetigkeit(year, { foundedOn, ersteBuchung: first.date, eroeffnung: first.eroeffnung });
+  if (months === null) return null;
+  const [{ kz83, kz39, gesendet }, kleinunternehmerAm] = await Promise.all([vorauszahlungen(year - 1), kleinunternehmerHistory()]);
+  const fehlend = fehlendeVoranmeldungen(frequencies, year, months, gesendet, (m) => kleinunternehmerAm(lastDayOfMonth(m.year, m.month)));
+  return {
+    betrag: sondervorauszahlung({ vorauszahlungen: kz83, angerechnet: kz39, months }),
+    vorauszahlungen: kz83,
+    angerechnet: kz39,
+    months,
+    periods: gesendet.length,
+    fehlend,
+  };
 }
 
 export async function dauerfristSubmissions(year: number) {
@@ -171,13 +191,17 @@ export interface DauerfristOverview {
   submissions: Awaited<ReturnType<typeof dauerfristSubmissions>>;
 }
 
-/** `firma`: Bundesland für den Werktag und Gründungsdatum für den Termin der Sondervorauszahlung */
+/** `firma`: Bundesland für den Werktag, Gründungsdatum für den Termin und den Vorschlag der Sondervorauszahlung */
 export async function dauerfristOverview(
   year: number,
   frequencies: VatFrequencySetting[],
   firma: { bundesland: Bundesland | null; foundedOn: string | null },
 ): Promise<DauerfristOverview> {
-  const [settings, submissions, vorschlag] = await Promise.all([loadDauerfrist(), dauerfristSubmissions(year), sondervorauszahlungVorschlag(year)]);
+  const [settings, submissions, vorschlag] = await Promise.all([
+    loadDauerfrist(),
+    dauerfristSubmissions(year),
+    sondervorauszahlungVorschlag(year, frequencies, firma.foundedOn),
+  ]);
   return {
     year,
     frequency: dauerfristFrequency(frequencies, year, firma.foundedOn),

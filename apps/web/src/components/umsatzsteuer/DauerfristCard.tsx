@@ -1,4 +1,4 @@
-import { amountError, formatDecimal, formatEuro, parseEuro, periodLabel } from "@haben/core";
+import { amountError, formatDecimal, formatEuro, parseEuro, periodLabel, periodsLabel } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
@@ -19,6 +19,17 @@ type Overview = Awaited<ReturnType<typeof getVatPeriod>>["dauerfrist"];
 function wholeEuros(value: string): number | null {
   const cents = parseEuro(value);
   return cents !== null && cents >= 0 && cents % 100 === 0 ? cents : null;
+}
+
+/**
+ * Wie der Vorschlag zustande kommt. Fehlen Voranmeldungen des Vorjahres in Haben, etwa weil sie vor dem Wechsel zu Haben
+ * abgegeben wurden, ist er unvollständig, und die Karte nennt die Zeiträume (#2789).
+ */
+function vorschlagHinweis(vorschlag: NonNullable<Overview["vorschlag"]>, year: number): string {
+  const hochgerechnet = vorschlag.months < 12 ? `, hochgerechnet von ${vorschlag.months} Monaten` : "";
+  const herkunft = `Vorschlag ${formatEuro(vorschlag.betrag)}: ein Elftel von ${formatEuro(vorschlag.vorauszahlungen)} Vorauszahlungen ${year - 1} zuzüglich ${formatEuro(vorschlag.angerechnet)} angerechneter Sondervorauszahlung${hochgerechnet} (aus ${vorschlag.periods} gesendeten Voranmeldungen).`;
+  if (vorschlag.fehlend.length === 0) return herkunft;
+  return `${herkunft} Unvollständig, nicht in Haben: ${periodsLabel(vorschlag.fehlend)}. Mit deren Vorauszahlungen trägst du den Betrag selbst ein.`;
 }
 
 /**
@@ -99,7 +110,7 @@ export function DauerfristCard({ overview, setup }: { overview: Overview; setup:
               parsed === null
                 ? undefined
                 : vorschlag
-                  ? `Vorschlag ${formatEuro(vorschlag.betrag)}: ein Elftel von ${formatEuro(vorschlag.vorauszahlungen)} Vorauszahlungen ${year - 1} zuzüglich ${formatEuro(vorschlag.angerechnet)} angerechneter Sondervorauszahlung${vorschlag.months < 12 ? `, hochgerechnet von ${vorschlag.months} Monaten` : ""} (aus ${vorschlag.periods} gesendeten Voranmeldungen).`
+                  ? vorschlagHinweis(vorschlag, year)
                   : "Ohne Vorjahr: ein Elftel der zu erwartenden Vorauszahlungen dieses Jahres (§ 47 Abs. 3 UStDV)."
             }
           >

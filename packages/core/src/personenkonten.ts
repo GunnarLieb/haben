@@ -33,6 +33,10 @@ export const istPersonenkonto = (account: string): boolean => personenkontoRolle
 export const istOffenerPostenKonto = (kontenrahmen: Kontenrahmen, account: string): boolean =>
   account === ACCOUNTS[kontenrahmen].forderungen || account === ACCOUNTS[kontenrahmen].verbindlichkeiten || istPersonenkonto(account);
 
+/** Forderung aus Lieferungen und Leistungen: das Sammelkonto oder ein Debitor */
+export const istForderungskonto = (kontenrahmen: Kontenrahmen, account: string): boolean =>
+  account === ACCOUNTS[kontenrahmen].forderungen || personenkontoRolle(account) === "debitor";
+
 export const PERSONENKONTO_LABEL: Record<PersonenkontoRolle, string> = { debitor: "Debitor", kreditor: "Kreditor" };
 
 /** Meldung, wenn die Nummer nicht im Bereich der Rolle liegt; null = in Ordnung */

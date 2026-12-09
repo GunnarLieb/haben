@@ -1,7 +1,7 @@
 import type { Cents } from "./money.ts";
 import { ACCOUNTS, REVERSE_CHARGE_IN, type Kontenrahmen, type Versteuerung } from "./posting.ts";
 import { isLegacyLineOnNewInputTaxAccount } from "./legacy-input-tax-lines.ts";
-import { personenkontoRolle } from "./personenkonten.ts";
+import { istForderungskonto } from "./personenkonten.ts";
 import { DATEV_13B_OHNE_SATZ, istUstVerrechnung } from "./ust-verrechnung.ts";
 
 /*
@@ -214,11 +214,10 @@ export function kennzahlenAusJournal(
   versteuerung: Versteuerung,
   buchungen: readonly (readonly JournalZeile[])[],
 ): JournalKennzahlen {
-  const forderung = (account: string) => account === ACCOUNTS[kontenrahmen].forderungen || personenkontoRolle(account) === "debitor";
   const summe = leereJournalKennzahlen();
   for (const zeilen of buchungen) {
     if (istUstVerrechnung(kontenrahmen, zeilen)) continue;
-    const aufZiel = versteuerung === "ist" && zeilen.some((z) => forderung(z.account));
+    const aufZiel = versteuerung === "ist" && zeilen.some((z) => istForderungskonto(kontenrahmen, z.account));
     for (const zeile of zeilen) {
       // Eine ausdrückliche Bemessungsgrundlage (an der Zahlung) zählt immer
       for (const { feld, betrag } of kennzahlenDerZeile(kontenrahmen, zeile))

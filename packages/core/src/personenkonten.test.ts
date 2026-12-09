@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  istForderungskonto,
   istOffenerPostenKonto,
   istPersonenkonto,
   naechstesPersonenkonto,
@@ -52,6 +53,9 @@ describe("Personenkonten im Journal (#2777)", () => {
     const a = ACCOUNTS[kr];
     for (const konto of [a.forderungen, a.verbindlichkeiten, "10001", "70001"]) expect(istOffenerPostenKonto(kr, konto), konto).toBe(true);
     for (const konto of [a.bank, a.kasse, a.erloese[1900], a.ust[1900]]) expect(istOffenerPostenKonto(kr, konto), konto).toBe(false);
+    // Forderungen sind nur die Kundenseite
+    for (const konto of [a.forderungen, "10000", "69999"]) expect(istForderungskonto(kr, konto), konto).toBe(true);
+    for (const konto of [a.verbindlichkeiten, "70000", "99999", a.bank]) expect(istForderungskonto(kr, konto), konto).toBe(false);
   });
 });
 

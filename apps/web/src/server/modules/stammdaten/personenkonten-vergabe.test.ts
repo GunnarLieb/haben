@@ -1,3 +1,4 @@
+import { ACCOUNTS, invoicePosting, totalsFromTaxes } from "@haben/core";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
@@ -6,6 +7,7 @@ describe.skipIf(!testDatabaseUrl)("Vergabe fehlender DATEV-Personenkonten (Postg
   let sql: postgres.Sql;
   let contacts: typeof import("./contacts.ts");
   let vergabe: typeof import("./personenkonten-vergabe.ts");
+  let imports: typeof import("../datenimport/external-import.ts");
   const actor = "test-user";
   const input = (name: string, extra: Record<string, unknown> = {}) => ({
     kundennummer: "",
@@ -26,6 +28,7 @@ describe.skipIf(!testDatabaseUrl)("Vergabe fehlender DATEV-Personenkonten (Postg
     sql = await setupTestDb();
     contacts = await import("./contacts.ts");
     vergabe = await import("./personenkonten-vergabe.ts");
+    imports = await import("../datenimport/external-import.ts");
   }, 30_000);
 
   afterAll(async () => {
@@ -33,7 +36,7 @@ describe.skipIf(!testDatabaseUrl)("Vergabe fehlender DATEV-Personenkonten (Postg
   });
 
   beforeEach(async () => {
-    await leeren(sql)`truncate datev_personenkonten, contact_versions, contacts, company cascade`;
+    await leeren(sql)`truncate datev_personenkonten, contact_versions, contacts, company, journal_entries, external_imports, lexoffice_imports cascade`;
     await sql`insert into company (id, name) values (1, 'Testfirma')`;
   });
 
@@ -62,6 +65,40 @@ describe.skipIf(!testDatabaseUrl)("Vergabe fehlender DATEV-Personenkonten (Postg
     const result = await vergabe.vergibPersonenkonten(actor, [{ contactId: neu.id, rolle: "debitor" }]);
     expect(result.get(`${neu.id}:debitor`)).toBe(10006);
   });
+
+  // Ein Belegimport bucht auf Debitor 10001 und Kreditor 70001 (#2777); bei der Kanzlei steht darunter schon ein Partner.
+  // Bekäme ein Kontakt die Nummer, landeten seine Belege im DATEV-Stapel auf demselben Konto
+  for (const kr of ["SKR03", "SKR04"] as const) {
+    it(`${kr}: vergibt keine Nummer, auf die Buchungen aus einem Belegimport gehen`, async () => {
+      await sql`update company set kontenrahmen = ${kr}, versteuerung = 'soll' where id = 1`;
+      const rechnung = invoicePosting(totalsFromTaxes([{ rate: 1900, base: 100000, tax: 19000 }]), kr, "soll").map((line) =>
+        line.account === ACCOUNTS[kr].forderungen ? { ...line, account: "10001" } : line,
+      );
+      const eingang = [
+        { account: kr === "SKR03" ? "4964" : "6837", debit: 20000, credit: 0 },
+        { account: "70001", debit: 0, credit: 20000 },
+      ];
+      await imports.runExternalImport(
+        actor,
+        {
+          version: 2,
+          source: "vergabe-2777",
+          kontenrahmen: kr,
+          entries: [
+            { kind: "journal", externalId: "ar-1", date: "2026-03-02", description: "Erfundene Ausgangsrechnung", lines: rechnung },
+            { kind: "journal", externalId: "er-1", date: "2026-03-03", description: "Erfundene Eingangsrechnung", lines: eingang },
+          ],
+        },
+        async () => new Uint8Array(),
+      );
+      const neu = await contacts.createContact(actor, input("Neu GmbH", { isSupplier: true }));
+      const result = await vergabe.vergibPersonenkonten(actor, [
+        { contactId: neu.id, rolle: "debitor" },
+        { contactId: neu.id, rolle: "kreditor" },
+      ]);
+      expect(Object.fromEntries(result)).toEqual({ [`${neu.id}:debitor`]: 10002, [`${neu.id}:kreditor`]: 70002 });
+    });
+  }
 
   it("vergibt bei gleichzeitigen Vorgängen verschiedene Nummern", async () => {
     const a = await contacts.createContact(actor, input("A GmbH"));

@@ -95,7 +95,7 @@ Beispiel: 39.000 € Vorauszahlungen und 5.000 € im Dezember abgezogen ergeben
 
 Die Tätigkeit beginnt mit dem **Gründungsdatum** aus den Firmendaten, nicht mit der ersten Buchung. Ohne Gründungsdatum zählt die erste Buchung, mit einer Eröffnungsbuchung das ganze Vorjahr.
 
-Unter dem Feld steht, aus wie vielen gesendeten Voranmeldungen die Summe stammt. Fehlen Voranmeldungen des Vorjahres ab dem Beginn der Tätigkeit, nennt Haben die Zeiträume und kennzeichnet den Vorschlag als unvollständig. Hast du sie außerhalb von Haben abgegeben und sind die Buchungen dazu in Haben, [vermerkst](#abgabe-außerhalb-von-haben-vermerken) du die Abgabe; dann zählen sie mit. Sonst, etwa vor dem Wechsel zu Haben, trägst du den Betrag mit ihren Vorauszahlungen selbst ein. Im ersten Jahr der Tätigkeit zählen die zu erwartenden Vorauszahlungen dieses Jahres (§ 47 Abs. 3 UStDV); die kennt Haben nicht, dann gibt es keinen Vorschlag.
+Unter dem Feld steht, aus wie vielen gesendeten Voranmeldungen die Summe stammt. Fehlen gesendete Voranmeldungen des Vorjahres ab dem Beginn der Tätigkeit, nennt Haben die Zeiträume und kennzeichnet den Vorschlag als unvollständig. Sendest oder [vermerkst](#abgabe-außerhalb-von-haben-vermerken) du sie, zählen sie mit; einen Vermerk nimmt Haben nur an, wenn die Buchungen dazu in Haben sind. Sonst, etwa vor dem Wechsel zu Haben, trägst du den Betrag mit ihren Vorauszahlungen selbst ein. Im ersten Jahr der Tätigkeit zählen die zu erwartenden Vorauszahlungen dieses Jahres (§ 47 Abs. 3 UStDV); die kennt Haben nicht, dann gibt es keinen Vorschlag.
 
 ### Antrag senden
 

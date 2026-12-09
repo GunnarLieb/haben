@@ -133,7 +133,6 @@ export interface FrequencyOverview {
   suggestion: FrequencySuggestion | null;
 }
 
-/** Einstellung und Vorschlag für ein Jahr, für die Seite der Voranmeldung */
 /**
  * Tag der ersten Buchung und ob es eine Eröffnungsbuchung gibt: Sie übernimmt Bestände eines älteren Betriebs, dann gibt
  * es kein Gründungsjahr in Haben. Für die Vorschläge zum Voranmeldungszeitraum und zur Sondervorauszahlung.
@@ -144,6 +143,7 @@ export async function ersteBuchung(q: Db | Tx = db): Promise<{ date: string | nu
   return { date: first?.date ?? null, eroeffnung: Boolean(first?.eroeffnung) };
 }
 
+/** Einstellung und Vorschlag für ein Jahr, für die Seite der Voranmeldung */
 export async function frequencyOverview(year: number, settings?: VatFrequencySetting[]): Promise<FrequencyOverview> {
   const all = settings ?? (await loadFrequencies());
   const first = await ersteBuchung();

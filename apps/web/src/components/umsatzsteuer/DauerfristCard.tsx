@@ -22,14 +22,15 @@ function wholeEuros(value: string): number | null {
 }
 
 /**
- * Wie der Vorschlag zustande kommt. Fehlen Voranmeldungen des Vorjahres in Haben, etwa weil sie vor dem Wechsel zu Haben
- * abgegeben wurden, ist er unvollständig, und die Karte nennt die Zeiträume (#2789).
+ * Wie der Vorschlag zustande kommt. Fehlen gesendete Voranmeldungen des Vorjahres, etwa die für Dezember, die mit der
+ * Verlängerung erst mit der Sondervorauszahlung fällig ist, oder die vor dem Wechsel zu Haben, ist er unvollständig, und
+ * die Karte nennt die Zeiträume (#2789).
  */
 function vorschlagHinweis(vorschlag: NonNullable<Overview["vorschlag"]>, year: number): string {
   const hochgerechnet = vorschlag.months < 12 ? `, hochgerechnet von ${vorschlag.months} Monaten` : "";
   const herkunft = `Vorschlag ${formatEuro(vorschlag.betrag)}: ein Elftel von ${formatEuro(vorschlag.vorauszahlungen)} Vorauszahlungen ${year - 1} zuzüglich ${formatEuro(vorschlag.angerechnet)} angerechneter Sondervorauszahlung${hochgerechnet} (aus ${vorschlag.periods} gesendeten Voranmeldungen).`;
   if (vorschlag.fehlend.length === 0) return herkunft;
-  return `${herkunft} Unvollständig, nicht in Haben: ${periodsLabel(vorschlag.fehlend)}. Mit deren Vorauszahlungen trägst du den Betrag selbst ein.`;
+  return `${herkunft} Unvollständig, ohne gesendete Voranmeldung: ${periodsLabel(vorschlag.fehlend)}. Sende oder vermerke sie, sonst trägst du den Betrag mit ihren Vorauszahlungen selbst ein.`;
 }
 
 /**

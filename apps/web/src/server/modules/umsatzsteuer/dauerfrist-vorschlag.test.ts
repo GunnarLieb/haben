@@ -22,11 +22,15 @@ describe.skipIf(!testDatabaseUrl)("Vorschlag der Sondervorauszahlung (Postgres)"
     await sql?.end();
   });
 
-  async function firma(kontenrahmen: "SKR03" | "SKR04", versteuerung: "ist" | "soll", foundedOn: string | null) {
+  /**
+   * Firma mit monatlicher Abgabe 2025 und 2026. Den Stand als Kleinunternehmer liest der Vorschlag aus dem Protokoll der
+   * Firmendaten; deshalb leert `firma` es mit, sonst hinge ein Test vom vorigen ab (Review #2789).
+   */
+  async function firma(kontenrahmen: "SKR03" | "SKR04", versteuerung: "ist" | "soll", foundedOn: string | null, kleinunternehmer = false) {
     await leeren(sql)`truncate vat_extension_submissions, vat_extensions, vat_frequencies, vat_return_submissions, vat_returns,
-      journal_lines, journal_entries, company cascade`;
-    await sql`insert into company (id, name, steuernummer, bundesland, versteuerung, kontenrahmen, founded_on)
-      values (1, 'Testfirma', '198/113/10010', 'BY', ${versteuerung}, ${kontenrahmen}, ${foundedOn})`;
+      journal_lines, journal_entries, company, seals, audit_log, audit_chain cascade`;
+    await sql`insert into company (id, name, steuernummer, bundesland, versteuerung, kontenrahmen, founded_on, kleinunternehmer)
+      values (1, 'Testfirma', '198/113/10010', 'BY', ${versteuerung}, ${kontenrahmen}, ${foundedOn}, ${kleinunternehmer})`;
     await sql`insert into vat_frequencies (year, from_month, frequency) values (2025, 1, 'monatlich'), (2026, 1, 'monatlich')`;
   }
 
@@ -116,5 +120,33 @@ describe.skipIf(!testDatabaseUrl)("Vorschlag der Sondervorauszahlung (Postgres)"
     await firma("SKR03", "soll", "2026-02-01");
     await ersteBuchung("2025-12-15", "SKR03");
     expect(await vorschlag(2026, "2026-02-01")).toBeNull();
+  }, 30_000);
+
+  // 2025 vierteljährlich, 2026 monatlich; in Haben ab Juli, gesendet sind das 3. und 4. Quartal. Es fehlen das 1. und 2.
+  // Quartal, nicht zwölf Monate (§ 18 Abs. 2 Satz 1 UStG). 2 × 4.500 € = 9.000 €, ein Elftel 818 € (Review #2789).
+  it("Vorjahr vierteljährlich: fehlend sind die Quartale nach der Einstellung des Vorjahres", async () => {
+    await firma("SKR04", "soll", "2019-04-01");
+    await sql`update vat_frequencies set frequency = 'vierteljaehrlich' where year = 2025`;
+    await ersteBuchung("2025-07-01", "SKR04");
+    await gesendet(2025, 43, 450_000);
+    await gesendet(2025, 44, 450_000);
+    expect(await vorschlag(2026, "2019-04-01")).toMatchObject({
+      months: 12,
+      periods: 2,
+      betrag: 81_800,
+      fehlend: [
+        { year: 2025, month: 41 },
+        { year: 2025, month: 42 },
+      ],
+    });
+  }, 30_000);
+
+  // Tätig seit 2019, bis heute Kleinunternehmer und erst jetzt regelbesteuert: Für 2025 war keine Voranmeldung abzugeben
+  // (zeitraumZaehlt, #2103), es fehlt also keine (Review #2789).
+  it("Kleinunternehmer im Vorjahr: keine fehlenden Voranmeldungen", async () => {
+    await firma("SKR03", "ist", "2019-04-01", true);
+    await sql`update company set kleinunternehmer = false`;
+    await ersteBuchung("2025-03-01", "SKR03");
+    expect(await vorschlag(2026, "2019-04-01")).toMatchObject({ months: 12, vorauszahlungen: 0, periods: 0, betrag: 0, fehlend: [] });
   }, 30_000);
 });

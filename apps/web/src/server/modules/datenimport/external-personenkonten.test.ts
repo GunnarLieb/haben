@@ -16,7 +16,7 @@ import type { ExternalImport } from "./external-schema.ts";
 /*
  * Debitoren und Kreditoren im Belegimport (#2777): Viele Programme exportieren eine Rechnung auf das Personenkonto
  * (DATEV-Kontenrahmen 2026, S. 36: Debitoren 10000–69999, Kreditoren 70000–99999) statt auf das Sammelkonto. In der EÜR
- * wirkt sie wie dort erst mit ihrer Zahlung (§ 11 Abs. 1 und 2 EStG). Jeder Fall läuft zur Gegenprobe auch über das
+ * wirkt sie wie dort erst mit ihrer Zahlung (§ 11 Abs. 1 und 2 EStG), im Gesamtumsatz nach § 19 UStG ebenso. Jeder Fall läuft zur Gegenprobe auch über das
  * Sammelkonto. Erfundene Beträge.
  */
 describe.skipIf(!testDatabaseUrl)("Belegimport: Personenkonten als offene Posten (Postgres, #2777)", () => {
@@ -59,6 +59,8 @@ describe.skipIf(!testDatabaseUrl)("Belegimport: Personenkonten als offene Posten
   type Euer = Awaited<ReturnType<typeof reports.euerForYear>>;
   const software = (euer: Euer) => euer.ausgaben.find((l) => l.key === "ausgabe:software")?.amount ?? 0;
   const income = (euer: Euer) => euer.einnahmen.find((l) => l.key === "einnahmenSteuerpflichtig")?.amount ?? 0;
+  /** Posten des Gesamtumsatzes nach § 19 UStG aus dem Journal */
+  const journalUmsatz = async (year: number) => (await reports.gesamtumsatzForYear(year)).items.filter((i) => i.source === "journal");
 
   /** Abgleich ohne ungeklärte Zahlung und mit demselben Gewinn nach der DATEV-Formel wie aus den Zeilen der EÜR */
   async function stimmig(year: number) {
@@ -139,6 +141,15 @@ describe.skipIf(!testDatabaseUrl)("Belegimport: Personenkonten als offene Posten
         expect((await vat.computeVatFigures({ year: 2027, month: 1 })).kz81).toBe(mode === "ist" ? 100000 : 0);
         await stimmig(2026);
         await stimmig(2027);
+        // § 19 Abs. 1 UStG: Der Gesamtumsatz nimmt das Entgelt aus der Zahlung und leitet das Netto aus der Rechnung ab
+        expect(await journalUmsatz(2026)).toEqual([]);
+        expect(await journalUmsatz(2027)).toEqual([expect.objectContaining({ occurredOn: "2027-01-12", gross: 119000, net: 100000, basisSource: "derived" })]);
+      });
+
+      it(`${kr}/${mode}/${rechtsform}: eine Rechnung auf ${konto} ohne Zahlung ist noch kein Umsatz`, async () => {
+        await reset(kr, mode, rechtsform);
+        await run([entry("ar-1", "2026-12-10", auf(invoicePosting(totals, kr, mode)))], kr);
+        expect(await journalUmsatz(2026)).toEqual([]);
       });
     }
   }

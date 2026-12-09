@@ -66,37 +66,54 @@ describe.skipIf(!testDatabaseUrl)("Vergabe fehlender DATEV-Personenkonten (Postg
     expect(result.get(`${neu.id}:debitor`)).toBe(10006);
   });
 
-  // Ein Belegimport bucht auf Debitor 10001 und Kreditor 70001 (#2777); bei der Kanzlei steht darunter schon ein Partner.
-  // Bekäme ein Kontakt die Nummer, landeten seine Belege im DATEV-Stapel auf demselben Konto
+  // Ein Belegimport bucht auf Debitor 10001 und Kreditor 70001 (#2777); bei der Kanzlei steht darunter schon ein Partner
+  async function belegimport(kr: "SKR03" | "SKR04") {
+    await sql`update company set kontenrahmen = ${kr}, versteuerung = 'soll' where id = 1`;
+    const rechnung = invoicePosting(totalsFromTaxes([{ rate: 1900, base: 100000, tax: 19000 }]), kr, "soll").map((line) =>
+      line.account === ACCOUNTS[kr].forderungen ? { ...line, account: "10001" } : line,
+    );
+    const eingang = [
+      { account: kr === "SKR03" ? "4964" : "6837", debit: 20000, credit: 0 },
+      { account: "70001", debit: 0, credit: 20000 },
+    ];
+    await imports.runExternalImport(
+      actor,
+      {
+        version: 2,
+        source: "vergabe-2777",
+        kontenrahmen: kr,
+        entries: [
+          { kind: "journal", externalId: "ar-1", date: "2026-03-02", description: "Erfundene Ausgangsrechnung", lines: rechnung },
+          { kind: "journal", externalId: "er-1", date: "2026-03-03", description: "Erfundene Eingangsrechnung", lines: eingang },
+        ],
+      },
+      async () => new Uint8Array(),
+    );
+  }
+
   for (const kr of ["SKR03", "SKR04"] as const) {
+    // Bekäme ein Kontakt die Nummer automatisch, landeten seine Belege im DATEV-Stapel auf dem Konto eines anderen Partners
     it(`${kr}: vergibt keine Nummer, auf die Buchungen aus einem Belegimport gehen`, async () => {
-      await sql`update company set kontenrahmen = ${kr}, versteuerung = 'soll' where id = 1`;
-      const rechnung = invoicePosting(totalsFromTaxes([{ rate: 1900, base: 100000, tax: 19000 }]), kr, "soll").map((line) =>
-        line.account === ACCOUNTS[kr].forderungen ? { ...line, account: "10001" } : line,
-      );
-      const eingang = [
-        { account: kr === "SKR03" ? "4964" : "6837", debit: 20000, credit: 0 },
-        { account: "70001", debit: 0, credit: 20000 },
-      ];
-      await imports.runExternalImport(
-        actor,
-        {
-          version: 2,
-          source: "vergabe-2777",
-          kontenrahmen: kr,
-          entries: [
-            { kind: "journal", externalId: "ar-1", date: "2026-03-02", description: "Erfundene Ausgangsrechnung", lines: rechnung },
-            { kind: "journal", externalId: "er-1", date: "2026-03-03", description: "Erfundene Eingangsrechnung", lines: eingang },
-          ],
-        },
-        async () => new Uint8Array(),
-      );
+      await belegimport(kr);
       const neu = await contacts.createContact(actor, input("Neu GmbH", { isSupplier: true }));
       const result = await vergabe.vergibPersonenkonten(actor, [
         { contactId: neu.id, rolle: "debitor" },
         { contactId: neu.id, rolle: "kreditor" },
       ]);
       expect(Object.fromEntries(result)).toEqual({ [`${neu.id}:debitor`]: 10002, [`${neu.id}:kreditor`]: 70002 });
+    });
+
+    // Wer die Nummer von Hand einträgt, meint den Partner der importierten Buchungen; seine Belege sollen dorthin
+    it(`${kr}: nimmt eine Nummer von Hand an, auf die Buchungen aus einem Belegimport gehen`, async () => {
+      await belegimport(kr);
+      const kunde = await contacts.createContact(actor, input("Kunde GmbH", { debitorNr: 10001 }));
+      const lieferant = await contacts.createContact(actor, input("Lieferant GmbH", { isCustomer: false, isSupplier: true }));
+      await contacts.updateContact(actor, lieferant.id, input("Lieferant GmbH", { isCustomer: false, isSupplier: true, kreditorNr: 70001 }));
+      const result = await vergabe.vergibPersonenkonten(actor, [
+        { contactId: kunde.id, rolle: "debitor" },
+        { contactId: lieferant.id, rolle: "kreditor" },
+      ]);
+      expect(Object.fromEntries(result)).toEqual({ [`${kunde.id}:debitor`]: 10001, [`${lieferant.id}:kreditor`]: 70001 });
     });
   }
 

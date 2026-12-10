@@ -143,11 +143,13 @@ describe.each(KONTENRAHMEN)("Abgleich mit der Umbuchung im Abschluss (%s)", (kr)
 
 /**
  * Weitere Steuerkonten im DATEV-Kontenrahmen 2026 (SKR03 Art.-Nr. 11174, SKR04 Art.-Nr. 11175), unabhängig von ACCOUNTS
- * nachgeschlagen: Umsatzsteuer 7 %, Erwerbsteuer und Vorsteuer aus dem Erwerb 19 %, Einfuhrumsatzsteuer (Review #2647)
+ * nachgeschlagen: Umsatzsteuer 7 %, Erwerbsteuer und Vorsteuer aus dem Erwerb 19 %, Einfuhrumsatzsteuer (Review #2647),
+ * § 13b ohne Satz, auf den DATEV die Leistungen zu 7 % bucht: SKR03 1578 „Abziehbare Vorsteuer nach § 13b UStG“ und 1785
+ * „Umsatzsteuer nach § 13b UStG“, SKR04 1408 und 3835 (Review #2786)
  */
 const WEITERE = {
-  SKR03: { erloese7: "8300", ust7: "1771", wareneingang: "3200", ustIge19: "1774", vorsteuerIge19: "1574", eust: "1588" },
-  SKR04: { erloese7: "4300", ust7: "3801", wareneingang: "5200", ustIge19: "3804", vorsteuerIge19: "1404", eust: "1433" },
+  SKR03: { erloese7: "8300", ust7: "1771", wareneingang: "3200", ustIge19: "1774", vorsteuerIge19: "1574", eust: "1588", vorsteuer13b: "1578", ust13b: "1785" },
+  SKR04: { erloese7: "4300", ust7: "3801", wareneingang: "5200", ustIge19: "3804", vorsteuerIge19: "1404", eust: "1433", vorsteuer13b: "1408", ust13b: "3835" },
 } as const;
 
 describe.each(KONTENRAHMEN)("Umbuchung weiterer Steuerkonten auf das laufende Jahr (%s)", (kr) => {
@@ -176,4 +178,20 @@ describe.each(KONTENRAHMEN)("Umbuchung weiterer Steuerkonten auf das laufende Ja
   it("die Umbuchung der Einfuhrumsatzsteuer auf das laufende Jahr ist eine Verrechnung", () => {
     expect(istUstVerrechnung(kr, satz(laufend, w.eust, 5_000))).toBe(true);
   });
+
+  // Leistung nach § 13b zu 7 %, wie DATEV sie bucht: netto aus der Bank, Umsatz- und Vorsteuer gleich hoch ohne Satz
+  const leistung13b = [zeile(EXPENSE_CATEGORIES.software[kr], 10_000, 0), zeile(a.bank, 0, 10_000), zeile(w.vorsteuer13b, 700, 0), zeile(w.ust13b, 0, 700)];
+
+  it("die Umbuchung von § 13b ohne Satz auf das laufende Jahr ist eine Verrechnung", () => {
+    expect(istUstVerrechnung(kr, satz(w.ust13b, laufend, 700))).toBe(true);
+    expect(istUstVerrechnung(kr, satz(laufend, w.vorsteuer13b, 700))).toBe(true);
+  });
+
+  for (const versteuerung of ["soll", "ist"] as const)
+    it(`${versteuerung}: eine Sammelbuchung mit § 13b ohne Satz ändert keine Kennzahl`, () => {
+      const sammelbuchung = [...satz(w.ust7, laufend, 7_000), ...satz(w.ust13b, laufend, 700), ...satz(laufend, w.vorsteuer13b, 700)];
+      const erwartet = { kz86: 100_000, tax86: 7_000, kz89: 200_000, tax89: 38_000, kz61: 38_000 };
+      expect(ohneNull(kennzahlenAusJournal(kr, versteuerung, [...weiteresJahr, leistung13b]))).toEqual(erwartet);
+      expect(ohneNull(kennzahlenAusJournal(kr, versteuerung, [...weiteresJahr, leistung13b, sammelbuchung]))).toEqual(erwartet);
+    });
 });

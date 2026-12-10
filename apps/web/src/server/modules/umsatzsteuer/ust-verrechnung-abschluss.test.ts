@@ -123,4 +123,41 @@ describe.skipIf(!testDatabaseUrl)("Umbuchung der Steuersalden im Abschluss (Post
     expect(abgleich.abweichungen(zeilen)).toEqual([]);
     expect(await abweichungenDezember()).toEqual([]);
   }, 30_000);
+
+  /** § 13b zu 7 % bucht DATEV auf die Konten ohne Satz (DATEV-Kontenrahmen 2026, Review #2786) */
+  const OHNE_SATZ_13B = { SKR03: { vorsteuer: "1578", ust: "1785" }, SKR04: { vorsteuer: "1408", ust: "3835" } } as const;
+
+  for (const [kr, mode, rechtsform] of [
+    ["SKR03", "soll", "einzelunternehmen"],
+    ["SKR04", "ist", "gmbh"],
+  ] as const)
+    it(`${kr}/${mode}, ${rechtsform}: die Umbuchung von § 13b ohne Satz ändert Einnahmen und Ausgaben nicht`, async () => {
+      const a = ACCOUNTS[kr];
+      const k = OHNE_SATZ_13B[kr];
+      await reset(kr, mode, rechtsform);
+      await importieren(kr, "kanzlei-jahr", [
+        buchung("verkauf-dez", "2026-12-05", [
+          { account: a.bank, debit: 119_000, credit: 0 },
+          { account: a.erloese[1900], debit: 0, credit: 100_000, taxCode: "USt19" },
+          { account: a.ust[1900], debit: 0, credit: 19_000, taxCode: "USt19" },
+        ]),
+        buchung("leistung-13b-dez", "2026-12-10", [
+          { account: EXPENSE_CATEGORIES.software[kr], debit: 10_000, credit: 0 },
+          { account: a.bank, debit: 0, credit: 10_000 },
+          { account: k.vorsteuer, debit: 700, credit: 0 },
+          { account: k.ust, debit: 0, credit: 700 },
+        ]),
+      ]);
+      const summen = async () => {
+        const euer = await reports.euerForYear(2026);
+        return { einnahmen: euer.totalEinnahmen, ausgaben: euer.totalAusgaben };
+      };
+      // Einnahmen 1.000 € und 190 € Umsatzsteuer, Ausgaben 100 € netto
+      expect(await summen()).toEqual({ einnahmen: 119_000, ausgaben: 10_000 });
+      await importieren(kr, "kanzlei-abschluss", [
+        satz("umbuchung-13b-ust", k.ust, LAUFEND[kr], 700),
+        satz("umbuchung-13b-vst", LAUFEND[kr], k.vorsteuer, 700),
+      ]);
+      expect(await summen()).toEqual({ einnahmen: 119_000, ausgaben: 10_000 });
+    }, 30_000);
 });

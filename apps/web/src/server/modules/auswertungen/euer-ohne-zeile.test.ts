@@ -89,7 +89,7 @@ describe.skipIf(!testDatabaseUrl)("Erfolgskonten ohne Zeile der EÜR aus dem Imp
       const { zeilen, hinweise } = await abgleich.euerAbgleich(2026);
       expect(zeilen.filter((z) => z.posten.includes(OHNE[kr]))).toEqual([]);
       expect(hinweise.filter((h) => h.includes(`Konto ${OHNE[kr]}`))).toEqual([
-        `Eine übernommene Buchung auf einem Erfolgskonto ohne eigene Zeile der EÜR zählt in der Übersicht nach Zahlung als sonstige Einnahme bzw. Ausgabe: Konto ${OHNE[kr]} (1 Buchung).`,
+        `Eine übernommene Buchung auf einem Erfolgskonto ohne eigene Zeile der EÜR zählt in den Auswertungen als sonstige Einnahme bzw. Ausgabe: Konto ${OHNE[kr]} (1 Buchung).`,
       ]);
     }, 30_000);
 

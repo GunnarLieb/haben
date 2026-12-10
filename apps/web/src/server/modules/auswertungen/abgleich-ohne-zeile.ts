@@ -58,8 +58,8 @@ function hinweisNachKontoart(gefunden: Fund[]): string[] {
     .join(", ");
   return [
     buchungen === 1
-      ? `Eine übernommene Buchung auf einem Erfolgskonto ohne eigene Zeile der EÜR zählt in der Übersicht nach Zahlung als sonstige Einnahme bzw. Ausgabe: ${konten}.`
-      : `${buchungen} übernommene Buchungen auf Erfolgskonten ohne eigene Zeile der EÜR zählen in der Übersicht nach Zahlung als sonstige Einnahmen bzw. Ausgaben: ${konten}.`,
+      ? `Eine übernommene Buchung auf einem Erfolgskonto ohne eigene Zeile der EÜR zählt in den Auswertungen als sonstige Einnahme bzw. Ausgabe: ${konten}.`
+      : `${buchungen} übernommene Buchungen auf Erfolgskonten ohne eigene Zeile der EÜR zählen in den Auswertungen als sonstige Einnahmen bzw. Ausgaben: ${konten}.`,
   ];
 }
 

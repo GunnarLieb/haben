@@ -234,6 +234,21 @@ export interface EuerWithdrawals {
   ustEntnahmen: Cents;
 }
 
+/** Zeilen der EÜR, die euerErgebnis nur mit Betrag zeigt */
+type EuerZeileMitBetrag =
+  | "anlagenabgang"
+  | "privateKfz"
+  | "sachentnahmen"
+  | "ustEntnahmen"
+  | "kursgewinne"
+  | "kursverluste"
+  | "sonstigeEinnahmen"
+  | "sonstigeAusgaben"
+  | "personal"
+  | "steuerNebenleistungen"
+  | "schuldzinsenAnlage"
+  | "schuldzinsen";
+
 /**
  * Die EÜR aus den Summen je Zeile: Zeilen mit Bezeichnung in der Reihenfolge der Anlage EÜR, Summen und Gewinn. Gemeinsam
  * für computeEuer (Nebenbücher) und die EÜR aus dem Journal ab dem Stichjahr (#542). AfA und Privatnutzung kommen dazu, wenn
@@ -260,21 +275,7 @@ export function euerErgebnis(
     add("anlagenabgang", withdrawals.anlagenabgang);
     add("ustEntnahmen", withdrawals.ustEntnahmen);
   }
-  const optional = (
-    key:
-      | "anlagenabgang"
-      | "privateKfz"
-      | "sachentnahmen"
-      | "ustEntnahmen"
-      | "kursgewinne"
-      | "kursverluste"
-      | "sonstigeEinnahmen"
-      | "sonstigeAusgaben"
-      | "personal"
-      | "steuerNebenleistungen"
-      | "schuldzinsenAnlage"
-      | "schuldzinsen",
-  ) => ((sums.get(key) ?? 0) !== 0 ? [line(key, EUER_LABELS[key])] : []);
+  const optional = (key: EuerZeileMitBetrag) => ((sums.get(key) ?? 0) !== 0 ? [line(key, EUER_LABELS[key])] : []);
   const einnahmen = [
     ...(sums.has("einnahmenKleinunternehmer") ? [line("einnahmenKleinunternehmer", EUER_LABELS.einnahmenKleinunternehmer)] : []),
     line("einnahmenSteuerpflichtig", EUER_LABELS.einnahmenSteuerpflichtig),

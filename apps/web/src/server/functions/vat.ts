@@ -95,7 +95,7 @@ export const getVatPeriod = createServerFn({ method: "GET" })
     const filings = await filingsFor(returns.map((r) => r.id));
     const current = returns.find((r) => r.status === "draft") ?? returns[0] ?? null;
     const last = lastMonthOfPeriod(period);
-    const dauerfrist = await dauerfristOverview(period.year, settings);
+    const dauerfrist = await dauerfristOverview(period.year, settings, company);
     // Stand am Ende des Zeitraums: nach der Umstellung zum Jahreswechsel ist der Dezember noch fällig
     const kleinunternehmer = await kleinunternehmerForMonth(last.year, last.month);
     return {
@@ -351,7 +351,8 @@ export const fileVatReturnElsewhere = createServerFn({ method: "POST" })
     const file = data.get("protokoll");
     if (!(file instanceof File) || file.size === 0) throw new UserError("Bitte das Übermittlungsprotokoll (PDF) auswählen.");
     if (file.size > MAX_DOCUMENT_SIZE) throw new UserError("Das Protokoll ist größer als 20 MB.");
-    return { ...fields.data, file };
+    // Haken „In der alten Buchhaltung bezahlt“ (#2649): gesetzt als „1“, sonst fehlt das Feld
+    return { ...fields.data, file, paidInPreviousBooks: data.get("paidInPreviousBooks") === "1" };
   })
   .handler(async ({ data, context }) => {
     try {
@@ -361,6 +362,7 @@ export const fileVatReturnElsewhere = createServerFn({ method: "POST" })
         transferTicket: data.transferTicket,
         kz83: data.kz83,
         file: { bytes, filename: data.file.name },
+        paidInPreviousBooks: data.paidInPreviousBooks,
       });
       return { ok: true as const };
     } catch (error) {

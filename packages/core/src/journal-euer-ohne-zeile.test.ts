@@ -108,7 +108,8 @@ describe.each(KONTENRAHMEN)("Erfolgskonten ohne Zeile der EÜR (%s)", (kr) => {
 describe("Übersicht mit sonstigen Einnahmen und Ausgaben", () => {
   it("zeigt die Zeilen nur mit Betrag und zählt sie in die Summen", () => {
     const monate = { einnahmen: Array<number>(12).fill(0), ausgaben: Array<number>(12).fill(0) };
-    const ohne = euerErgebnis(2026, new Map(), monate, 0, 0);
+    const keine = { bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 };
+    const ohne = euerErgebnis(2026, new Map(), monate, keine);
     expect([...ohne.einnahmen, ...ohne.ausgaben].map((l) => l.key)).not.toContain("sonstigeAusgaben");
     const mit = euerErgebnis(
       2026,
@@ -117,8 +118,7 @@ describe("Übersicht mit sonstigen Einnahmen und Ausgaben", () => {
         ["sonstigeAusgaben", 100_000],
       ]),
       monate,
-      0,
-      0,
+      keine,
     );
     expect(mit.einnahmen.find((l) => l.key === "sonstigeEinnahmen")).toMatchObject({ label: "Sonstige Einnahmen", amount: 5_000 });
     expect(mit.ausgaben.find((l) => l.key === "sonstigeAusgaben")).toMatchObject({ label: "Sonstige Ausgaben", amount: 100_000 });

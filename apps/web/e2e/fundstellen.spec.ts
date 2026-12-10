@@ -3,7 +3,7 @@ import { textPdf } from "../src/server/modules/belege/test-text-pdf.ts";
 import { SESSION } from "./daten.ts";
 import { belegLoeschen } from "./einrichtung.ts";
 import { HANDY, LAPTOP } from "./kopfzeile.ts";
-import { bilder } from "./warten.ts";
+import { bilder, gehe } from "./warten.ts";
 
 /** Fundstellen der Werte im Beleg (#2028): Boxen im Blatt, Nummern am Formular. Alle Daten sind erfunden. */
 
@@ -19,8 +19,7 @@ let adresse = "";
 
 test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage({ storageState: SESSION, viewport: LAPTOP });
-  await page.goto("/belege");
-  await page.waitForLoadState("networkidle");
+  await gehe(page, "/belege");
   await page.locator("input[type=file][multiple]").setInputFiles([{ name: NAME, mimeType: "application/pdf", buffer: Buffer.from(PDF) }]);
   await expect(page.getByText(`${NAME}: abgelegt.`)).toBeVisible();
   await page.getByRole("link", { name: new RegExp(NAME) }).click();
@@ -46,8 +45,7 @@ test.afterAll(async ({ browser }) => {
 const box = (page: Page, nr: number) => page.locator(`.preview-pane-file [data-fund-box="${nr}"]`);
 
 async function oeffnen(page: Page) {
-  await page.goto(adresse);
-  await page.waitForLoadState("networkidle");
+  await gehe(page, adresse);
   await expect(box(page, 1)).toBeVisible();
 }
 
@@ -98,14 +96,21 @@ test("Fokus im Feld rollt die Box ins Bild; die Boxen bleiben beim Zoomen an ihr
   await schalter.click();
   await expect(schalter).toHaveAttribute("aria-pressed", "false");
   await expect(beleg.locator("[data-fund-box]")).toHaveCount(0);
+
+  // Die Wahl gilt auch beim nächsten Aufruf, bis man sie wieder einblendet
+  await gehe(page, adresse);
+  await expect(beleg.getByRole("button", { name: "Fundstellen zeigen" })).toHaveAttribute("aria-pressed", "false");
+  await expect(beleg.locator("[data-fund-box]")).toHaveCount(0);
+  await beleg.getByRole("button", { name: "Fundstellen zeigen" }).click();
+  await oeffnen(page);
+  await expect(beleg.getByRole("button", { name: "Fundstellen zeigen" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test.describe("am Handy", () => {
   test.use({ viewport: HANDY });
 
   test("stehen die gefundenen Werte unter dem Beleg; ein Eintrag hebt seine Box hervor", async ({ page }) => {
-    await page.goto(adresse);
-    await page.waitForLoadState("networkidle");
+    await gehe(page, adresse);
     await page.locator(".action-bar").getByRole("button", { name: "Beleg" }).click();
     const blatt = page.getByRole("dialog", { name: "Beleg" });
     const liste = blatt.getByRole("region", { name: "Im Beleg gefunden" });
@@ -115,5 +120,15 @@ test.describe("am Handy", () => {
     await expect(blatt.locator('[data-fund-box="3"]')).toHaveClass(/aktiv/);
     await expect(blatt.locator('[data-fund-box="3"]')).toBeInViewport();
     await page.screenshot({ path: test.info().outputPath("fundstellen-handy.png") });
+  });
+
+  test("führt die Nummer an der Box wie am Rechner ins Feld und schließt dabei den Beleg", async ({ page }) => {
+    await gehe(page, adresse);
+    await page.locator(".action-bar").getByRole("button", { name: "Beleg" }).click();
+    const blatt = page.getByRole("dialog", { name: "Beleg" });
+    await blatt.getByRole("button", { name: /^3: Gesamt/ }).click();
+    await expect(blatt).toBeHidden();
+    await expect(page.getByLabel("Gesamt laut Beleg in Euro")).toBeFocused();
+    await expect(page.getByLabel("Gesamt laut Beleg in Euro")).toBeInViewport();
   });
 });

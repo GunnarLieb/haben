@@ -79,6 +79,7 @@ export {
   invoiceTaxYear,
   invoicePaymentPostingMode,
   invoiceVatDate,
+  igMinderungVorLieferung,
   invoicePostingMode,
   leistungstag,
   paymentProcedure,
@@ -106,11 +107,11 @@ export { finalizeExternalDraft, type ExternalFinalizeResult, type Versand } from
 export { contactNumbering, numbering, setNextNumber } from "./invoice-numbering.ts";
 export { getInvoice, invoiceSummary, listInvoices, type Invoice, type InvoiceLine, type InvoiceListStatus } from "./invoices.ts";
 export { confirmationPdf, deliveryNotePdf, OrderDocumentError } from "./order-documents.ts";
+export { DeliveryNoteError, DeliveryNoteLockedError } from "./delivery-note-error.ts";
+export { cancelDeliveryNote, correctDeliveryNote } from "./delivery-note-changes.ts";
 export {
   createDeliveryNoteDraft,
   deleteDeliveryNoteDraft,
-  DeliveryNoteError,
-  DeliveryNoteLockedError,
   deliveryNoteDraftSchema,
   finalizeDeliveryNote,
   findDeliveryNoteByReference,
@@ -194,5 +195,6 @@ export {
 } from "./fremdrechnung.ts";
 export { adoptForeignCancellationFile, foreignCancellationSchema, type ForeignCancellationInput } from "./fremdstorno.ts";
 export { foreignInvoiceAngabenSchema, type ForeignInvoiceAngaben } from "./fremdrechnung-angaben.ts";
+export { layoutMuster, type LayoutMuster } from "./layout-muster.ts";
 export { foreignDeliveryCheck, type ForeignDeliveryKind } from "./fremdrechnung-einlieferung.ts";
 export { nummernformateUebernehmen, standardanhaengeUebernehmen } from "./uebernahme.ts";

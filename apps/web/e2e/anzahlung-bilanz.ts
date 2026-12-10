@@ -1,7 +1,9 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { currentDay, currentYear } from "./daten.ts";
-import { axeVerstoesse, bestaetigen, faktenZeigen, gehe, kontaktAnlegen, kundeWaehlen } from "./einrichtung.ts";
+import { axeVerstoesse, bestaetigen, faktenZeigen, kontaktAnlegen, kundeWaehlen } from "./einrichtung.ts";
+import { editorAbschnittOeffnen } from "./editor-abschnitte.ts";
 import { bezeichnungFeld } from "./positionen.ts";
+import { gehe, warteAufSeite } from "./warten.ts";
 
 const CUSTOMER = { name: "Klintwerk Digital GmbH", street: "Werkstraße 8", zip: "24103", city: "Kiel" };
 type Invoice = { number: string; path: string };
@@ -23,7 +25,7 @@ function position(page: Page, title: string, invoice: Invoice): Locator {
 async function finalize(page: Page, title: "Abschlagsrechnung" | "Schlussrechnung"): Promise<Invoice> {
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/\/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await page.getByRole("button", { name: "Festschreiben", exact: true }).click();
   await faktenZeigen(page, "Nummer", "Kunde", "Betrag");
   await bestaetigen(page, "Festschreiben");
@@ -49,11 +51,12 @@ async function finalInvoice(page: Page, advance: Invoice): Promise<Invoice> {
   await gehe(page, advance.path);
   await page.getByRole("link", { name: "Schlussrechnung erstellen", exact: true }).click();
   await page.waitForURL(/\/rechnungen\/neu\?schluss=/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await expect(page.getByLabel("Kunde", { exact: true })).toHaveValue(`${CUSTOMER.name} · ${CUSTOMER.city}`);
   const deduction = page.getByRole("checkbox", { name: `Abschlagsrechnung ${advance.number}` });
   await expect(deduction).toBeChecked();
   await page.getByLabel("Rechnungsdatum", { exact: true }).fill(currentDay());
+  await editorAbschnittOeffnen(page, "Weitere Angaben");
   await page.getByLabel("Leistung von", { exact: true }).fill(currentDay());
   await bezeichnungFeld(page, 1).fill("Projekt Klintwerk vollständig erbracht");
   await page.getByLabel("Menge Position 1").fill("1");

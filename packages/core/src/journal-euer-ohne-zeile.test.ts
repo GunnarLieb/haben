@@ -171,3 +171,41 @@ describe("Personenkonten sind keine Erfolgskonten ohne Zeile", () => {
     expect(gmbh("SKR04", satz("70001", ACCOUNTS.SKR04.bank, 20_000))).toEqual({});
   });
 });
+
+/**
+ * Steuern vom Einkommen und Ertrag, die Haben selbst nicht bucht (Review #2787). DATEV-Kontenrahmen, GuV-Posten „Steuern
+ * vom Einkommen und Ertrag“: SKR03 (Art.-Nr. 11174, Ausgabe 2023-01-03, S. 12; bwa-kostenart.ts nennt für 2026 S. 14,
+ * „2200 bis 2283“) 2218 „Ausländische Steuer auf im Inland steuerfreie DBA-Einkünfte“, 2219 „Anrechnung/Abzug
+ * ausländische Quellensteuer“, 2250/2255 Aufwendungen bzw. Erträge aus der Zuführung und Auflösung von latenten Steuern,
+ * 2260/2265 Zuführung zu bzw. Auflösung von Steuerrückstellungen für Steuerstundung (BStBK); SKR04 (Art.-Nr. 11175,
+ * Ausgabe 2023-01-03, S. 27; 2026 „7600 bis 7649“) 7638, 7639, 7645/7649, 7646/7648. Sie zählen nach sonstigeNachKontoart
+ * wie Körperschaftsteuer und Kapitalertragsteuer nicht („Keine für … die Steuern vom Einkommen und Ertrag“); BWA Form 01
+ * zeigt sie unter „Steuern vom Einkommen und Ertrag“. Konto, Seite: Aufwand im Soll, Ertrag im Haben gegen die Bank.
+ */
+const ERTRAGSTEUERN: Record<Kontenrahmen, readonly (readonly [konto: string, seite: "aufwand" | "ertrag"])[]> = {
+  SKR03: [
+    ["2218", "aufwand"],
+    ["2219", "aufwand"],
+    ["2250", "aufwand"],
+    ["2255", "ertrag"],
+    ["2260", "aufwand"],
+    ["2265", "ertrag"],
+  ],
+  SKR04: [
+    ["7638", "aufwand"],
+    ["7639", "aufwand"],
+    ["7645", "aufwand"],
+    ["7646", "aufwand"],
+    ["7648", "ertrag"],
+    ["7649", "ertrag"],
+  ],
+};
+
+describe.each(KONTENRAHMEN)("GmbH und UG: weitere Steuern vom Einkommen und Ertrag zählen nicht (%s)", (kr) => {
+  it.each(ERTRAGSTEUERN[kr])("Konto %s (%s) ist keine sonstige Einnahme oder Ausgabe", (konto, seite) => {
+    const bank = ACCOUNTS[kr].bank;
+    const buchung = seite === "aufwand" ? satz(konto, bank, 1_500) : satz(bank, konto, 1_500);
+    expect(sonstigeNachKontoart(kr, konto, seite === "aufwand" ? 1_500 : -1_500)).toBeNull();
+    expect(gmbh(kr, buchung)).toEqual({});
+  });
+});

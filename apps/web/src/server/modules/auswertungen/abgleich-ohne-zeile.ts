@@ -7,8 +7,8 @@ import { bloecke, buchungen } from "./euer-journal-buchungen.ts";
 /*
  * Übernommene Buchungen auf Erfolgskonten ohne Zeile der EÜR (#2650). Im Einzelunternehmen und in der GbR fehlen sie in der
  * EÜR: Der Import lehnt sie heute ab; was vorher übernommen ist, steht hier als Abweichung je Buchung und Konto. Bei GmbH
- * und UG zählt die Übersicht nach Zahlung sie nach der Kontoart als sonstige Einnahmen bzw. Ausgaben; ein Hinweis nennt die
- * Konten.
+ * und UG zählt die Übersicht nach Zahlung sie nach dem GuV-Posten des Kontos als sonstige Einnahmen bzw. Ausgaben
+ * (sonstigeNachKontoart); ein Hinweis nennt die Konten.
  */
 
 const datum = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;

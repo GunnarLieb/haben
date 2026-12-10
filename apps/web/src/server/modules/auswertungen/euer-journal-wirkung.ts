@@ -85,7 +85,7 @@ export interface EuerLauf {
   /** Rechnungen mit „Verkauf aus dem Anlagevermögen“ (#2022) */
   anlagenverkaeufe: Set<string>;
   zaehler: { ungeklaerteImporte: number };
-  /** GmbH und UG: Importe auf Erfolgskonten ohne Zeile zählen nach der Kontoart (#2650, sonstigeNachKontoart) */
+  /** GmbH und UG: Importe auf Erfolgskonten ohne Zeile zählen nach dem GuV-Posten des Kontos (#2650, sonstigeNachKontoart) */
   nachKontoart: boolean;
   ursprung: Map<string, Ursprung>;
   /** Für die BWA (#1635): die Wirkungen mit ihren Konten (EuerAusJournal.konten) */

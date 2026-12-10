@@ -1,11 +1,11 @@
 import { ASSET_ACCOUNTS } from "./afa.ts";
 import { istAnlagenabgangKonto, istRechnungsErloesKonto } from "./anlagenverkauf.ts";
+import { kostenartOf } from "./bwa-kostenart.ts";
 import { DARLEHEN_KONTEN } from "./darlehen.ts";
 import { istErgebnisverwendung } from "./ergebnisverwendung.ts";
 import type { EuerLineKey } from "./euer.ts";
 import type { JournalZeile } from "./journal-kennzahlen.ts";
 import { heutigesKonto } from "./kontenaenderungen.ts";
-import { KAPG_STEUER_KONTEN } from "./koerperschaft.ts";
 import { kontoart } from "./ledger.ts";
 import { isSachentnahmeKonto } from "./manual.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
@@ -184,14 +184,14 @@ export function kontenOhneEuerZeile(
  * Zeile der Übersicht nach Zahlung von GmbH und UG für eine Zeile auf einem Erfolgskonto ohne Zeile der EÜR (#2650), etwa
  * aus dem DATEV-Stapel einer Kanzlei: nach der Kontoart sonstige Einnahmen bzw. Ausgaben, in den gemischten Klassen
  * (SKR03 2, SKR04 7) nach der Seite der Zeile (`soll`: Soll − Haben). Keine für Bestands- und Personenkonten, die Steuern
- * vom Einkommen und Ertrag (die Körperschaftsteuer, die Haben selbst bucht, zählt dort auch nicht, die Gewerbesteuer nur
- * nachrichtlich) und die Ergebnisverwendung wie die Einstellung in die gesetzliche Rücklage einer UG (§ 5a Abs. 3 GmbHG) oder
- * eine Vorabausschüttung: Sie verteilt das Ergebnis.
+ * vom Einkommen und Ertrag nach dem GuV-Posten des Kontos wie in BWA Form 01 (bwa-kostenart.ts; die Körperschaftsteuer, die
+ * Haben selbst bucht, zählt dort auch nicht, die Gewerbesteuer nur nachrichtlich; ebenso latente Steuern und ausländische
+ * Quellensteuer) und die Ergebnisverwendung wie die Einstellung in die gesetzliche Rücklage einer UG (§ 5a Abs. 3 GmbHG)
+ * oder eine Vorabausschüttung: Sie verteilt das Ergebnis.
  */
 export function sonstigeNachKontoart(kontenrahmen: Kontenrahmen, account: string, soll: Cents): "sonstigeEinnahmen" | "sonstigeAusgaben" | null {
-  const k = KAPG_STEUER_KONTEN[kontenrahmen];
-  const ertragsteuern: readonly string[] = [...k.kst, ...k.soli, ...k.gewst, ...k.kstVorjahre, ...k.soliWeitere, ...k.kapest, ...k.gewstVorjahre];
-  if (!erfolgskonto(kontenrahmen, account) || ertragsteuern.includes(account) || istErgebnisverwendung(kontenrahmen, account)) return null;
+  if (!erfolgskonto(kontenrahmen, account) || kostenartOf(kontenrahmen, account) === "ertragsteuern" || istErgebnisverwendung(kontenrahmen, account))
+    return null;
   const art = kontoart(kontenrahmen, account, soll);
   return art === "ertrag" ? "sonstigeEinnahmen" : art === "aufwand" ? "sonstigeAusgaben" : null;
 }

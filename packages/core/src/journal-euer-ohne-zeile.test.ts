@@ -3,6 +3,7 @@ import { form43Zeile } from "./bwa.ts";
 import { euerErgebnis } from "./euer.ts";
 import { euerAusZeilen, istEuerEinnahme, kontenOhneEuerZeile, leereEuerAusJournal, ohneEuerZeile, sonstigeNachKontoart } from "./journal-euer.ts";
 import type { JournalZeile } from "./journal-kennzahlen.ts";
+import { KAPG_STEUER_KONTEN } from "./koerperschaft.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, type Kontenrahmen } from "./posting.ts";
 import { STEUER_KONTEN } from "./steuerzahlung.ts";
 
@@ -202,6 +203,12 @@ const ERTRAGSTEUERN: Record<Kontenrahmen, readonly (readonly [konto: string, sei
 };
 
 describe.each(KONTENRAHMEN)("GmbH und UG: weitere Steuern vom Einkommen und Ertrag zählen nicht (%s)", (kr) => {
+  it("auch keins der Steuerkonten, die Haben bei GmbH und UG selbst bucht", () => {
+    const k = KAPG_STEUER_KONTEN[kr];
+    for (const konto of [...k.kst, ...k.soli, ...k.gewst, ...k.kstVorjahre, ...k.soliWeitere, ...k.kapest, ...k.gewstVorjahre])
+      expect([konto, sonstigeNachKontoart(kr, konto, 1_500)]).toEqual([konto, null]);
+  });
+
   it.each(ERTRAGSTEUERN[kr])("Konto %s (%s) ist keine sonstige Einnahme oder Ausgabe", (konto, seite) => {
     const bank = ACCOUNTS[kr].bank;
     const buchung = seite === "aufwand" ? satz(konto, bank, 1_500) : satz(bank, konto, 1_500);

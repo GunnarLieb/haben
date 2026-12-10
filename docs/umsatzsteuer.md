@@ -309,9 +309,9 @@ Bei der [Migration aus Lexoffice](lexoffice.md) übernommene offene Posten sind 
 
 ### Umbuchung der Steuerkonten im Abschluss
 
-Eine Kanzlei schließt das Jahr, indem sie zum 31.12. die Salden von Umsatzsteuer, Vorsteuer und Vorauszahlungen auf 1789 bzw. 3840 bucht. Kommt ihr Journal über den [JSON-Eingang](belegimport.md) nach Haben, zählt diese Umbuchung in keiner Kennzahl, auch nicht in der Erklärung, und die Verprobung prüft sie nicht. Haben erkennt sie an zwei Merkmalen:
+Eine Kanzlei schließt das Jahr, indem sie zum 31.12. die Salden von Umsatzsteuer, Vorsteuer und Vorauszahlungen auf 1789 bzw. 3840 bucht. Kommt ihr Journal über den [JSON-Eingang](belegimport.md) nach Haben, zählt diese Umbuchung in keiner Kennzahl, auch nicht in der Erklärung, und die [Verprobung](buchhaltung.md#abgleich-im-journal) prüft sie nicht. Haben erkennt sie an zwei Merkmalen:
 
-- Alle Zeilen stehen auf den Umsatz- und Vorsteuerkonten, die Haben bebucht ([Steuerkonten](buchhaltung.md#bestands--und-steuerkonten)), oder auf den Konten, über die die Umsatzsteuer mit dem Finanzamt verrechnet wird.
+- Alle Zeilen stehen auf Umsatz- und Vorsteuerkonten oder auf den Konten, über die die Umsatzsteuer mit dem Finanzamt verrechnet wird. Umsatz- und Vorsteuerkonten sind die [Steuerkonten](buchhaltung.md#bestands--und-steuerkonten), die Haben bebucht, auch die Zwischenkonten (SKR03 1548 und 1725, SKR04 1434 und 3865) und die Einfuhrumsatzsteuer (SKR03 1588, SKR04 1433), dazu § 13b ohne Satz, auf den DATEV die Leistungen zu 7 % bucht (SKR03 1578 und 1785, SKR04 1408 und 3835).
 - Mindestens eine Zeile steht auf einem solchen Verrechnungskonto: Vorauszahlungen, Sondervorauszahlung, „Umsatzsteuer laufendes Jahr“, Vorjahr und frühere Jahre ([SKR03](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf#page=11) 1780, 1781, 1789, 1790, 1791; [SKR04](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf#page=14) 3820, 3830, 3840, 3841, 3845).
 
 ### Rundung und Kz 83

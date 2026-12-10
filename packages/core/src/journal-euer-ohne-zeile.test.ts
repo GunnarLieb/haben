@@ -73,9 +73,24 @@ describe.each(KONTENRAHMEN)("GmbH und UG: Erfolgskonten ohne Zeile nach Kontoart
   });
 });
 
-describe("GmbH und UG: gemischte Kontenklasse nach der Seite der Zeile (SKR03)", () => {
+/**
+ * Gemischte Klassen (SKR03 2, SKR04 7): Einnahme oder Ausgabe nach dem GuV-Posten des Kontos im DATEV-Kontenrahmen 2026
+ * (hgb.ts): SKR03 2700 „Sonstige Erträge“, 2300 „Sonstige Aufwendungen“; SKR04 7310 unter „Sonstige Aufwendungen“ (Zinsen)
+ */
+describe("GmbH und UG: gemischte Kontenklasse nach dem GuV-Posten", () => {
   it("2700 „Sonstige Erträge“ im Haben ist eine Einnahme", () => {
     expect(gmbh("SKR03", satz(ACCOUNTS.SKR03.bank, "2700", 5_000))).toEqual({ sonstigeEinnahmen: 5_000 });
+  });
+
+  it("eine Erstattung auf ein Aufwandskonto mindert die Ausgaben, wie in den Aufwandsklassen", () => {
+    for (const [kr, konto] of [
+      ["SKR03", "2300"],
+      ["SKR04", "7310"],
+    ] as const) {
+      expect(ohneEuerZeile(kr, konto)).toBe(true);
+      expect(gmbh(kr, satz(ACCOUNTS[kr].bank, konto, 3_000))).toEqual({ sonstigeAusgaben: -3_000 });
+      expect(gmbh(kr, satz(konto, ACCOUNTS[kr].bank, 8_000))).toEqual({ sonstigeAusgaben: 8_000 });
+    }
   });
 });
 

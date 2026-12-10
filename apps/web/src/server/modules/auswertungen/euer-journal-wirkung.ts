@@ -2,6 +2,7 @@ import {
   ACCOUNTS,
   euerAusZeilen,
   isExternalSettlementPayment,
+  istAusbuchung,
   kontenAnteilig,
   leereEuerAusJournal,
   zahlungsAnteil,
@@ -19,11 +20,6 @@ import type { importAnteile } from "./euer-import.ts";
  * Was eine Buchung bzw. eine Verrechnung in der EÜR aus dem Journal bewirkt (euerAusJournal in euer-journal.ts), mit den
  * Daten, die euerAusJournal für das Jahr einmal lädt (EuerLauf).
  */
-
-const ausbuchungOhneZahlung = (b: Buchung) => {
-  const a = ACCOUNTS[b.kontenrahmen];
-  return b.zeilen.some((z) => z.account === a.skontiGewaehrt || z.account === a.skontiErhalten || z.account === a.forderungsverluste);
-};
 
 export interface Ziel {
   invoiceId: string | null;
@@ -203,7 +199,7 @@ export async function wirkung(l: EuerLauf, b: Buchung): Promise<EuerAusJournal> 
     (b.sourceType === "invoice" || b.sourceType === "document" || b.sourceType === "asset" || (b.sourceType === "import" && !importAnteil))
   )
     return summe;
-  if (ausbuchungOhneZahlung(b)) return summe;
+  if (istAusbuchung(b.kontenrahmen, b.zeilen)) return summe;
   // Eigene Zeilen der Buchung (Kursdifferenz, Umbuchung der Umsatzsteuer, die sich aufhebt) nach ihren Konten
   const eigene = zwischenkontoAlsVorsteuer(kr, b.zeilen);
   const umkehr = b.sourceType === "allocation" && b.reversesId !== null;

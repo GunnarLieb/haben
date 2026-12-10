@@ -243,3 +243,28 @@ describe.each(KONTENRAHMEN)("GmbH und UG: weitere Steuern vom Einkommen und Ertr
     expect(gmbh(kr, buchung)).toEqual({});
   });
 });
+
+/**
+ * Review #2787, Runde 2: Nur die Steuern vom Einkommen und Ertrag zählen nicht, die sonstigen Steuern sind Aufwand; Umsatzerlöse
+ * sind Einnahmen. DATEV-Kontenrahmen 2026, GuV-Posten „Sonstige Steuern“: SKR03 (Art.-Nr. 11174) 2285 „Steuernachzahlungen
+ * Vorjahre für sonstige Steuern“ (S. 14, gleich nach den Steuern vom Einkommen und Ertrag), 4340 „Sonstige Betriebssteuern“
+ * (S. 23); SKR04 (Art.-Nr. 11175, S. 28) 7650 „Sonstige Betriebssteuern“ (gleich nach 7649), 7690 „Steuernachzahlungen Vorjahre
+ * für sonstige Steuern“. GuV-Posten „Umsatzerlöse“: SKR03 8510 „Provisionsumsätze“ (S. 27), SKR04 4560 „Provisionsumsätze“ (S. 15).
+ */
+const SONSTIGE_STEUERN: Record<Kontenrahmen, readonly string[]> = { SKR03: ["2285", "4340"], SKR04: ["7650", "7690"] };
+const PROVISIONEN: Record<Kontenrahmen, string> = { SKR03: "8510", SKR04: "4560" };
+
+describe.each(KONTENRAHMEN)("GmbH und UG: sonstige Steuern und Umsatzerlöse ohne Zeile (%s)", (kr) => {
+  const bank = ACCOUNTS[kr].bank;
+
+  it.each(SONSTIGE_STEUERN[kr])("Konto %s (sonstige Steuern) ist eine sonstige Ausgabe", (konto) => {
+    expect(ohneEuerZeile(kr, konto)).toBe(true);
+    expect(gmbh(kr, satz(konto, bank, 1_200))).toEqual({ sonstigeAusgaben: 1_200 });
+  });
+
+  it("Provisionsumsätze (Umsatzerlöse) sind eine sonstige Einnahme", () => {
+    const konto = PROVISIONEN[kr];
+    expect(ohneEuerZeile(kr, konto)).toBe(true);
+    expect(gmbh(kr, satz(bank, konto, 7_000))).toEqual({ sonstigeEinnahmen: 7_000 });
+  });
+});

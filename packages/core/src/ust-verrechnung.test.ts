@@ -195,3 +195,59 @@ describe.each(KONTENRAHMEN)("Umbuchung weiterer Steuerkonten auf das laufende Ja
       expect(ohneNull(kennzahlenAusJournal(kr, versteuerung, [...weiteresJahr, leistung13b, sammelbuchung]))).toEqual(erwartet);
     });
 });
+
+/**
+ * Steuerkonten im DATEV-Kontenrahmen 2026, die Haben selbst nicht bebucht, eine Kanzlei aber auf das laufende Jahr umbucht
+ * (Review #2786, Befund des Maintainers): Umsatzsteuer ohne Satz, aus EU-Lieferungen, aus Erwerb ohne Vorsteuerabzug,
+ * Nachsteuer (Kz 65), unrichtig ausgewiesene Steuer (Kz 69), Neufahrzeuge, Dreiecksgeschäft, OSS, im anderen EU-Land
+ * steuerpflichtig, Umsatzsteuerlager, nicht fällig; Vorsteuer aus Dreiecksgeschäft, Neufahrzeugen, Umsatzsteuerlager,
+ * § 15a und aufzuteilende Vorsteuer. SKR03 Art.-Nr. 11174 S. 9–12, SKR04 Art.-Nr. 11175 S. 5 und 13–14.
+ */
+const DATEV_STEUER = {
+  SKR03: {
+    ust: ["1728", "1760", "1762", "1764", "1767", "1768", "1769", "1770", "1777", "1778", "1779", "1782", "1783", "1784", "1794", "1798"],
+    vorsteuer: ["1528", "1529", "1556", "1557", "1558", "1559", "1560", "1561", "1562", "1563", "1566", "1567", "1569", "1573", "1584", "1585"],
+  },
+  SKR04: {
+    ust: ["3798", "3800", "3807", "3808", "3809", "3810", "3812", "3814", "3817", "3818", "3819", "3831", "3832", "3834", "3839", "3851"],
+    vorsteuer: ["1376", "1377", "1396", "1397", "1398", "1399", "1410", "1411", "1412", "1413", "1416", "1417", "1419", "1431", "1432", "1436"],
+  },
+} as const;
+
+/**
+ * Benachbarte Konten ohne Steuer im selben Kontenrahmen: Gegenkonto Vorsteuer § 4 Abs. 3 EStG, durchlaufende Posten,
+ * Steuerzahlungen an andere Länder, Interimskonten
+ */
+const KEINE_STEUER = { SKR03: ["1580", "1590", "1729", "1754", "1792"], SKR04: ["1370", "1480", "3799", "3854"] } as const;
+
+describe.each(KONTENRAHMEN)("Umbuchung von DATEV-Steuerkonten, die Haben nicht bebucht (%s)", (kr) => {
+  const a = ACCOUNTS[kr];
+  const laufend = LAUFEND[kr];
+  const { ust, vorsteuer } = DATEV_STEUER[kr];
+
+  it("ist eine Verrechnung, einzeln und in der Sammelbuchung", () => {
+    for (const konto of ust) expect(istUstVerrechnung(kr, satz(konto, laufend, 1_000)), konto).toBe(true);
+    for (const konto of vorsteuer) expect(istUstVerrechnung(kr, satz(laufend, konto, 1_000)), konto).toBe(true);
+    const sammelbuchung = [...umbuchung(kr).flat(), ...ust.flatMap((k) => satz(k, laufend, 1_000)), ...vorsteuer.flatMap((k) => satz(laufend, k, 1_000))];
+    expect(istUstVerrechnung(kr, sammelbuchung)).toBe(true);
+  });
+
+  for (const versteuerung of ["soll", "ist"] as const)
+    it(`${versteuerung}: die Sammelbuchung mit einem solchen Konto ändert keine Kennzahl`, () => {
+      const ohne = kennzahlenAusJournal(kr, versteuerung, jahr(kr));
+      const sammelbuchung = [...umbuchung(kr).flat(), ...satz(ust[0], laufend, 1_000)];
+      expect(kennzahlenAusJournal(kr, versteuerung, [...jahr(kr), sammelbuchung])).toEqual(ohne);
+    });
+
+  it("die DATEV-Formel zählt sie, die Umbuchung ändert ihren Gewinn nicht", () => {
+    for (const konto of [...ust, ...vorsteuer]) {
+      expect(datevFormelKonto(kr, konto), konto).toBe(true);
+      expect(formelGewinn(kr, satz(konto, laufend, 1_000)), konto).toBe(0);
+    }
+  });
+
+  it("Konten ohne Steuer daneben bleiben außen vor, auch gegen die Bank", () => {
+    for (const konto of KEINE_STEUER[kr]) expect(istUstVerrechnung(kr, satz(konto, laufend, 1_000)), konto).toBe(false);
+    for (const konto of ust) expect(istUstVerrechnung(kr, satz(konto, a.bank, 1_000)), konto).toBe(false);
+  });
+});

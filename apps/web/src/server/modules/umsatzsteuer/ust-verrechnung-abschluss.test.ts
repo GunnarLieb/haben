@@ -160,4 +160,39 @@ describe.skipIf(!testDatabaseUrl)("Umbuchung der Steuersalden im Abschluss (Post
       ]);
       expect(await summen()).toEqual({ einnahmen: 119_000, ausgaben: 10_000 });
     }, 30_000);
+  /**
+   * Steuerkonten im DATEV-Kontenrahmen 2026, die Haben selbst nicht bebucht (Review #2786): SKR03 1770 „Umsatzsteuer“ und
+   * 1782 „Nachsteuer, UStVA Kz. 65“, SKR04 3800 und 3832 (Art.-Nr. 11174 S. 12, Art.-Nr. 11175 S. 13–14)
+   */
+  const DATEV_STEUER = { SKR03: { ust: "1770", nachsteuer: "1782" }, SKR04: { ust: "3800", nachsteuer: "3832" } } as const;
+
+  for (const [kr, mode] of [
+    ["SKR03", "soll"],
+    ["SKR04", "ist"],
+  ] as const)
+    it(`${kr}/${mode}, Einzelunternehmen: Umbuchung eines DATEV-Steuerkontos, einzeln und in der Sammelbuchung, ändert nichts`, async () => {
+      const a = ACCOUNTS[kr];
+      const k = DATEV_STEUER[kr];
+      await reset(kr, mode, "einzelunternehmen");
+      await jahr(kr);
+      const vorher = { werte: await vat.computedValues(dezember), euer: await reports.euerForYear(2026) };
+      expect({ einnahmen: vorher.euer.totalEinnahmen, ausgaben: vorher.euer.totalAusgaben }).toEqual({ einnahmen: 119_000, ausgaben: 52_600 });
+
+      // Einzeln: „Umsatzsteuer“ an „Umsatzsteuer laufendes Jahr“, 1.000 €; dazu die Sammelbuchung mit der Nachsteuer
+      await importieren(kr, "kanzlei-abschluss", [
+        satz("umbuchung-ust-ohne-satz", k.ust, LAUFEND[kr], 100_000),
+        buchung("sammelbuchung", "2026-12-31", [
+          { account: a.ust[1900], debit: 19_000, credit: 0 },
+          { account: k.nachsteuer, debit: 500, credit: 0 },
+          { account: a.vorsteuer[1900], debit: 0, credit: 7_600 },
+          { account: a.ustVorauszahlung, debit: 0, credit: 5_000 },
+          { account: LAUFEND[kr], debit: 0, credit: 6_900 },
+        ]),
+      ]);
+      expect(await vat.computedValues(dezember)).toEqual(vorher.werte);
+      const nachher = await reports.euerForYear(2026);
+      expect({ einnahmen: nachher.totalEinnahmen, ausgaben: nachher.totalAusgaben }).toEqual({ einnahmen: 119_000, ausgaben: 52_600 });
+      expect(abgleich.abweichungen((await abgleich.euerAbgleich(2026)).zeilen)).toEqual([]);
+      expect(await abweichungenDezember()).toEqual([]);
+    }, 30_000);
 });

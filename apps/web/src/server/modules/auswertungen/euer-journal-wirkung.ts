@@ -39,15 +39,17 @@ export interface Ziel {
  */
 const herkunftVon = (b: Buchung, ziel: Ziel | undefined, anlageDarlehen: ReadonlySet<string>, anlagen: ReadonlySet<string>): EuerHerkunft => {
   if (b.sourceType === "allocation" && ziel?.kategorie === "kartenCashback") return "kartenCashback";
-  return b.sourceType === "pauschale"
-    ? "pauschale"
-    : b.sourceType === "asset"
-      ? "asset"
-      : b.sourceType === "document" && anlagen.has(b.sourceId)
-        ? "anlage"
-        : ziel?.loanId && anlageDarlehen.has(ziel.loanId)
-          ? "darlehenAnlagevermoegen"
-          : "sonst";
+  return b.sourceType === "pauschaleArbeitszimmer"
+    ? "pauschaleArbeitszimmer"
+    : b.sourceType === "pauschale"
+      ? "pauschale"
+      : b.sourceType === "asset"
+        ? "asset"
+        : b.sourceType === "document" && anlagen.has(b.sourceId)
+          ? "anlage"
+          : ziel?.loanId && anlageDarlehen.has(ziel.loanId)
+            ? "darlehenAnlagevermoegen"
+            : "sonst";
 };
 
 /**
@@ -104,6 +106,7 @@ export function dazu(nach: EuerAusJournal, von: EuerAusJournal, vorzeichen: 1 | 
     nach.zeilen[key] = (nach.zeilen[key] ?? 0) + vorzeichen * betrag;
   if (von.anlagenverkauf) nach.anlagenverkauf = (nach.anlagenverkauf ?? 0) + vorzeichen * von.anlagenverkauf;
   nach.bewirtungNichtAbziehbar += vorzeichen * von.bewirtungNichtAbziehbar;
+  nach.geschenkeNichtAbziehbar += vorzeichen * von.geschenkeNichtAbziehbar;
   nach.gewerbesteuerNichtAbziehbar += vorzeichen * von.gewerbesteuerNichtAbziehbar;
   if (nach.konten && von.konten) for (const k of von.konten) nach.konten.push({ ...k, betrag: vorzeichen * k.betrag });
 }
@@ -171,12 +174,12 @@ function nebenbuchZahlung(
     return;
   }
   const teil = belegTeilzahlung(year, beleg, paid, leereEuerAusJournal(), eventId);
-  const { bewirtungNichtAbziehbar, gewerbesteuerNichtAbziehbar } = teil;
+  const { bewirtungNichtAbziehbar, geschenkeNichtAbziehbar, gewerbesteuerNichtAbziehbar } = teil;
   teil.konten = kontenAnteilig(
     u.kontenrahmen,
     u.zeilen,
     u.herkunft,
-    { ...teil.zeilen, bewirtungNichtAbziehbar, gewerbesteuerNichtAbziehbar },
+    { ...teil.zeilen, bewirtungNichtAbziehbar, geschenkeNichtAbziehbar, gewerbesteuerNichtAbziehbar },
     kleinunternehmer,
   );
   dazu(summe, teil);

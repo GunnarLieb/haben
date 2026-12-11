@@ -34,6 +34,7 @@ import { Route as AppUeberweisungenRouteImport } from './routes/_app/ueberweisun
 import { Route as ApiBelegvorlagenRouteImport } from './routes/api/belegvorlagen'
 import { Route as ApiBriefpapierRouteImport } from './routes/api/briefpapier'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiHochladenRouteImport } from './routes/api/hochladen'
 import { Route as ApiKennzeichenRouteImport } from './routes/api/kennzeichen'
 import { Route as ApiLogoRouteImport } from './routes/api/logo'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
@@ -118,7 +119,6 @@ import { Route as ApiUeberweisungIdRouteImport } from './routes/api/ueberweisung
 import { Route as ApiUstidBestaetigungIdRouteImport } from './routes/api/ustid-bestaetigung/$id'
 import { Route as ApiUstvaIdRouteImport } from './routes/api/ustva/$id'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
-import { Route as ApiVastIdRouteImport } from './routes/api/vast/$id'
 import { Route as ApiZahlungsdienstleisterCallbackRouteImport } from './routes/api/zahlungsdienstleister/callback'
 import { Route as AppArchivAuftragIdRouteImport } from './routes/_app/archiv/auftrag.$id'
 import { Route as AppArchivBelegIdRouteImport } from './routes/_app/archiv/beleg.$id'
@@ -274,6 +274,11 @@ const ApiBriefpapierRoute = ApiBriefpapierRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHochladenRoute = ApiHochladenRouteImport.update({
+  id: '/api/hochladen',
+  path: '/api/hochladen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiKennzeichenRoute = ApiKennzeichenRouteImport.update({
@@ -706,11 +711,6 @@ const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   path: '/api/v1/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiVastIdRoute = ApiVastIdRouteImport.update({
-  id: '/api/vast/$id',
-  path: '/api/vast/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiZahlungsdienstleisterCallbackRoute =
   ApiZahlungsdienstleisterCallbackRouteImport.update({
     id: '/api/zahlungsdienstleister/callback',
@@ -905,6 +905,7 @@ export interface FileRoutesByFullPath {
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/hochladen': typeof ApiHochladenRoute
   '/api/kennzeichen': typeof ApiKennzeichenRoute
   '/api/logo': typeof ApiLogoRoute
   '/api/mcp': typeof ApiMcpRoute
@@ -973,7 +974,6 @@ export interface FileRoutesByFullPath {
   '/api/ustid-bestaetigung/$id': typeof ApiUstidBestaetigungIdRoute
   '/api/ustva/$id': typeof ApiUstvaIdRoute
   '/api/v1/$': typeof ApiV1SplatRoute
-  '/api/vast/$id': typeof ApiVastIdRoute
   '/api/zahlungsdienstleister/callback': typeof ApiZahlungsdienstleisterCallbackRoute
   '/abschluss/': typeof AppAbschlussIndexRoute
   '/angebote/': typeof AppAngeboteIndexRoute
@@ -1045,6 +1045,7 @@ export interface FileRoutesByTo {
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/hochladen': typeof ApiHochladenRoute
   '/api/kennzeichen': typeof ApiKennzeichenRoute
   '/api/logo': typeof ApiLogoRoute
   '/api/mcp': typeof ApiMcpRoute
@@ -1114,7 +1115,6 @@ export interface FileRoutesByTo {
   '/api/ustid-bestaetigung/$id': typeof ApiUstidBestaetigungIdRoute
   '/api/ustva/$id': typeof ApiUstvaIdRoute
   '/api/v1/$': typeof ApiV1SplatRoute
-  '/api/vast/$id': typeof ApiVastIdRoute
   '/api/zahlungsdienstleister/callback': typeof ApiZahlungsdienstleisterCallbackRoute
   '/abschluss': typeof AppAbschlussIndexRoute
   '/angebote': typeof AppAngeboteIndexRoute
@@ -1188,6 +1188,7 @@ export interface FileRoutesById {
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/hochladen': typeof ApiHochladenRoute
   '/api/kennzeichen': typeof ApiKennzeichenRoute
   '/api/logo': typeof ApiLogoRoute
   '/api/mcp': typeof ApiMcpRoute
@@ -1257,7 +1258,6 @@ export interface FileRoutesById {
   '/api/ustid-bestaetigung/$id': typeof ApiUstidBestaetigungIdRoute
   '/api/ustva/$id': typeof ApiUstvaIdRoute
   '/api/v1/$': typeof ApiV1SplatRoute
-  '/api/vast/$id': typeof ApiVastIdRoute
   '/api/zahlungsdienstleister/callback': typeof ApiZahlungsdienstleisterCallbackRoute
   '/_app/abschluss/': typeof AppAbschlussIndexRoute
   '/_app/angebote/': typeof AppAngeboteIndexRoute
@@ -1332,6 +1332,7 @@ export interface FileRouteTypes {
     | '/api/belegvorlagen'
     | '/api/briefpapier'
     | '/api/health'
+    | '/api/hochladen'
     | '/api/kennzeichen'
     | '/api/logo'
     | '/api/mcp'
@@ -1400,7 +1401,6 @@ export interface FileRouteTypes {
     | '/api/ustid-bestaetigung/$id'
     | '/api/ustva/$id'
     | '/api/v1/$'
-    | '/api/vast/$id'
     | '/api/zahlungsdienstleister/callback'
     | '/abschluss/'
     | '/angebote/'
@@ -1472,6 +1472,7 @@ export interface FileRouteTypes {
     | '/api/belegvorlagen'
     | '/api/briefpapier'
     | '/api/health'
+    | '/api/hochladen'
     | '/api/kennzeichen'
     | '/api/logo'
     | '/api/mcp'
@@ -1541,7 +1542,6 @@ export interface FileRouteTypes {
     | '/api/ustid-bestaetigung/$id'
     | '/api/ustva/$id'
     | '/api/v1/$'
-    | '/api/vast/$id'
     | '/api/zahlungsdienstleister/callback'
     | '/abschluss'
     | '/angebote'
@@ -1614,6 +1614,7 @@ export interface FileRouteTypes {
     | '/api/belegvorlagen'
     | '/api/briefpapier'
     | '/api/health'
+    | '/api/hochladen'
     | '/api/kennzeichen'
     | '/api/logo'
     | '/api/mcp'
@@ -1683,7 +1684,6 @@ export interface FileRouteTypes {
     | '/api/ustid-bestaetigung/$id'
     | '/api/ustva/$id'
     | '/api/v1/$'
-    | '/api/vast/$id'
     | '/api/zahlungsdienstleister/callback'
     | '/_app/abschluss/'
     | '/_app/angebote/'
@@ -1741,6 +1741,7 @@ export interface RootRouteChildren {
   ApiBelegvorlagenRoute: typeof ApiBelegvorlagenRoute
   ApiBriefpapierRoute: typeof ApiBriefpapierRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiHochladenRoute: typeof ApiHochladenRoute
   ApiKennzeichenRoute: typeof ApiKennzeichenRoute
   ApiLogoRoute: typeof ApiLogoRoute
   ApiMcpRoute: typeof ApiMcpRoute
@@ -1784,7 +1785,6 @@ export interface RootRouteChildren {
   ApiUstidBestaetigungIdRoute: typeof ApiUstidBestaetigungIdRoute
   ApiUstvaIdRoute: typeof ApiUstvaIdRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
-  ApiVastIdRoute: typeof ApiVastIdRoute
   ApiZahlungsdienstleisterCallbackRoute: typeof ApiZahlungsdienstleisterCallbackRoute
   ApiArchivAuftragsdateiIdRoute: typeof ApiArchivAuftragsdateiIdRoute
   ApiArchivMahnungsdateiIdRoute: typeof ApiArchivMahnungsdateiIdRoute
@@ -1978,6 +1978,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/hochladen': {
+      id: '/api/hochladen'
+      path: '/api/hochladen'
+      fullPath: '/api/hochladen'
+      preLoaderRoute: typeof ApiHochladenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/kennzeichen': {
@@ -2568,13 +2575,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/vast/$id': {
-      id: '/api/vast/$id'
-      path: '/api/vast/$id'
-      fullPath: '/api/vast/$id'
-      preLoaderRoute: typeof ApiVastIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/zahlungsdienstleister/callback': {
       id: '/api/zahlungsdienstleister/callback'
       path: '/api/zahlungsdienstleister/callback'
@@ -2965,6 +2965,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBelegvorlagenRoute: ApiBelegvorlagenRoute,
   ApiBriefpapierRoute: ApiBriefpapierRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiHochladenRoute: ApiHochladenRoute,
   ApiKennzeichenRoute: ApiKennzeichenRoute,
   ApiLogoRoute: ApiLogoRoute,
   ApiMcpRoute: ApiMcpRoute,
@@ -3008,7 +3009,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUstidBestaetigungIdRoute: ApiUstidBestaetigungIdRoute,
   ApiUstvaIdRoute: ApiUstvaIdRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
-  ApiVastIdRoute: ApiVastIdRoute,
   ApiZahlungsdienstleisterCallbackRoute: ApiZahlungsdienstleisterCallbackRoute,
   ApiArchivAuftragsdateiIdRoute: ApiArchivAuftragsdateiIdRoute,
   ApiArchivMahnungsdateiIdRoute: ApiArchivMahnungsdateiIdRoute,

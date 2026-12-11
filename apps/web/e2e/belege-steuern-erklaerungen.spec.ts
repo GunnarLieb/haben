@@ -3,8 +3,8 @@ import { filePickerPruefen } from "./dateiauswahl.ts";
 import AxeBuilder from "@axe-core/playwright";
 import { periodKey, periodLabel } from "@haben/core";
 import { naechsterTermin } from "@haben/elster/vorauszahlung-zeitraum";
-import { expect, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { testClient } from "../src/server/test-db-client.ts";
 import { currentDay, day, YEAR } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import {
@@ -13,7 +13,6 @@ import {
   dkb,
   durchlaufSeite,
   fristenOeffnen,
-  gehe,
   kundeWaehlen,
   landWaehlen,
   neuenLieferantenOeffnen,
@@ -24,7 +23,7 @@ import {
 import { abzugEinspielen } from "./abzug.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { ustIdBestaetigungPruefen, zmBestaetigungPruefen } from "./ustid-bestaetigung.ts";
-import { abgearbeitet } from "./warten.ts";
+import { abgearbeitet, gehe, mitServerAufrufen, warteAufSeite } from "./warten.ts";
 import { ericSenden } from "./elster-senden.ts";
 import { eingabeNachAktion, fokusNachFehlschlag, gesperrtBisNeuGeladen, kurzNacheinanderSpeichern } from "./felder-sperre.ts";
 import { TAX_TREATMENTS } from "@haben/core";
@@ -163,12 +162,6 @@ test("Auswertungen, Umsatzsteuer und Jahreserklärung laden", async () => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await go(`/jahreserklaerung/${YEAR - 1}`);
   await expect(page.getByRole("heading", { name: /Steuerjahr/ })).toBeVisible();
-  // Mit Cent gehen Kapitalertragsteuern und Nr. 3 bis 7 der Lohnsteuerbescheinigungen (LStB_1_5_Einz: GeldBetragMitCent),
-  // die Summe des Bruttoarbeitslohns (E0200201) ohne Cent; die Sozialversicherung laut Nr. 22 bis 27 geht in die Anlage
-  // Vorsorgeaufwand, ebenfalls ohne Cent (E2000401, E2000801: GeldBetragOhneCent); Jahresdokumentation E10 2025, ERiC 45.1.5.0
-  const centHinweis = page.getByRole("form", { name: "Angaben zur Einkommensteuer" }).getByText(/ELSTER bekommt volle Euro/);
-  await expect(centHinweis).toContainText("mit Cent nur die Steuern auf Kapitalerträge und Nr. 3 bis 7 der Lohnsteuerbescheinigungen");
-  await expect(centHinweis).toContainText("die Summe des Bruttoarbeitslohns ohne Cent");
   // Ohne eigene Hersteller-ID: Werte für die Erweiterung, die Mein ELSTER ausfüllt
   await expect(
     page.getByRole("region", { name: /^Anlage EÜR \d{4} in Mein ELSTER$/ }).getByRole("button", { name: "Werte für Mein ELSTER kopieren" }),
@@ -212,7 +205,7 @@ test("Finanzamt: Antrag mit Quartal und Jahr als ELSTER-Datenart AnpassungVoraus
 
   await (await ericSenden(page, "Über ELSTER senden")).getByRole("button", { name: "Nur prüfen" }).click();
   await expect(page.getByText("ERiC hat die Daten geprüft, keine Fehler.")).toBeVisible();
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     const [zeile] = await sql<{ topic: string; betreff: string; request_xml: string }[]>`
       select topic, betreff, request_xml from elster_messages order by created_at desc limit 1`;
@@ -232,7 +225,7 @@ test("Umsatzsteuer öffnet ohne Abgabe in Haben den ältesten Zeitraum ab dem er
   // ersten Buchung wie bei den Fristen; liegt sie im laufenden Monat, ist keiner offen und es bleibt beim Vormonat
   const [jahr, monat] = currentDay().split("-").map(Number) as [number, number];
   const vormonat = monat === 1 ? { year: jahr - 1, month: 12 } : { year: jahr, month: monat - 1 };
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   let erster: string | null = null;
   try {
     const [zeile] = await sql<{ erster: string | null }[]>`select to_char(min(date), 'YYYY-MM') as erster from journal_entries`;
@@ -360,9 +353,8 @@ test("Zusammenfassende Meldung: Leistung ins EU-Ausland, Quartal prüfen und tes
   await go("/einstellungen");
   const firma = page.getByRole("form", { name: "Firmendaten" });
   await firma.getByLabel("USt-IdNr.").fill("DE136695976");
-  await firma.getByRole("button", { name: "Speichern" }).click();
+  await mitServerAufrufen(page, () => firma.getByRole("button", { name: "Speichern" }).click());
   await expect(page.getByText("Firmendaten gespeichert.")).toBeVisible();
-  await page.waitForLoadState("networkidle");
 
   await go("/kontakte/neu");
   await page.getByLabel("Name oder Firma").fill("Donaublick GmbH");
@@ -385,7 +377,7 @@ test("Zusammenfassende Meldung: Leistung ins EU-Ausland, Quartal prüfen und tes
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("1.200,50");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await page.getByRole("button", { name: "Festschreiben" }).click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
@@ -427,7 +419,7 @@ test("Innergemeinschaftliche Lieferung: Kz 41 in der Voranmeldung und Umsatzart 
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("3.000,00");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await page.getByRole("button", { name: "Festschreiben" }).click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
@@ -455,7 +447,7 @@ test("Beleg mit innergemeinschaftlichem Erwerb: 500 € netto, 95 € Erwerbsteu
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await weitereAngabenOeffnen(page);
   await page.getByLabel(/^USt-IdNr\. des Lieferanten/).fill("NL123456789B01");
   await waehleKategorie(page.getByLabel("Kategorie"), "wareneinkauf");
@@ -535,8 +527,7 @@ test("Skonto: Vorgabe und Kunde, Rechnung mit Skonto, Zahlung mit Skonto abgleic
     const axePage = await context.newPage();
     for (const width of [1440, 390]) {
       await axePage.setViewportSize({ width, height: 900 });
-      await axePage.goto(new URL(path, page.url()).toString());
-      await axePage.waitForLoadState("networkidle");
+      await gehe(axePage, new URL(path, page.url()).toString());
       await ready(axePage);
       const { violations } = await new AxeBuilder({ page: axePage })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
@@ -551,7 +542,7 @@ test("Skonto: Vorgabe und Kunde, Rechnung mit Skonto, Zahlung mit Skonto abgleic
 
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const invoicePath = new URL(page.url()).pathname;
   await axe(invoicePath, (p) => expect(p.getByLabel("Stufe 1: Skonto in %")).toHaveValue("3"));
   await page.getByRole("button", { name: "Festschreiben" }).click();
@@ -591,17 +582,16 @@ test("Skonto: Vorgabe und Kunde, Rechnung mit Skonto, Zahlung mit Skonto abgleic
     .getByRole("link", { name: /Kontor Lindner KG/ })
     .first()
     .click();
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const panel = page.getByRole("complementary", { name: "Zuordnung" });
   await expect(panel.getByRole("heading", { name: "Kontor Lindner KG" })).toBeVisible();
   await expect(panel.getByText("Betrag stimmt mit 3 % Skonto (35,70 €), in der Frist")).toBeVisible();
   await axe(new URL(page.url()).pathname + new URL(page.url()).search, (p) =>
     expect(p.getByRole("button", { name: "Zuordnen, Rest 35,70 € als Skonto" })).toBeVisible(),
   );
-  await panel.getByRole("button", { name: "Zuordnen, Rest 35,70 € als Skonto" }).click();
+  await mitServerAufrufen(page, () => panel.getByRole("button", { name: "Zuordnen, Rest 35,70 € als Skonto" }).click());
   // Ohne weiteren offenen Umsatz bleibt der Umsatz offen im Blick, nur ohne die Zuordnung
   await expect(panel.getByRole("button", { name: "Zuordnen, Rest 35,70 € als Skonto" })).toBeHidden();
-  await page.waitForLoadState("networkidle");
 
   // Die Rechnung ist bezahlt, das Skonto ausgebucht
   await go(invoicePath);
@@ -627,7 +617,7 @@ test("Zusammenfassende Meldung außerhalb von Haben abgegeben: Abgabe vermerken,
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("800,00");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await page.getByRole("button", { name: "Festschreiben" }).click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
@@ -761,26 +751,133 @@ test("Voranmeldung außerhalb von Haben abgegeben: Abgabe vermerken, Zahllast im
     .getByRole("link", { name: /Finanzamt Regensburg/ })
     .first()
     .click();
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const panel = page.getByRole("complementary", { name: "Zuordnung" });
   await expect(panel.getByRole("heading", { name: "Finanzamt Regensburg" })).toBeVisible();
   await expect(panel.getByText(`Voranmeldung USt 06/${year}`)).toBeVisible();
   await expect(panel.getByText("Zeitraum im Verwendungszweck")).toBeVisible();
-  await panel.getByRole("button", { name: "Zuordnen", exact: true }).click();
+  await mitServerAufrufen(page, () => panel.getByRole("button", { name: "Zuordnen", exact: true }).click());
   // Ohne weiteren offenen Umsatz bleibt der Umsatz im Blick, nur ohne die Zuordnung
   await expect(panel.getByRole("button", { name: "Zuordnen", exact: true })).toBeHidden();
-  await page.waitForLoadState("networkidle");
 
   await go(`/umsatzsteuer/${year}-06`);
   await expect(page.getByRole("region", { name: "Zahlung an das Finanzamt" })).toContainText("Ausgeglichen");
   await expect(page.getByRole("region", { name: "Zahlung an das Finanzamt" })).toContainText("Lastschrift 190,00");
 });
 
+test("Voranmeldung außerhalb von Haben abgegeben: Kz 83 laut Protokoll aus der gebuchten Steuer (#2646)", async () => {
+  // August vor zwei Jahren: eine Bareinnahme zu 19 % mit 1.000,90 € netto. Haben rechnet die Steuer aus 1.000 € Bemessungsgrundlage
+  // (190,00 €), ein Programm wie DATEV meldet die gebuchte Steuer (190,17 €)
+  const year = YEAR - 2;
+  await go("/kasse");
+  const kasse = page.getByRole("form", { name: "Kassenbuchung eintragen" });
+  await pickOption(kasse.getByRole("combobox", { name: "Art" }), "Bareinnahme ohne Rechnung");
+  await kasse.getByLabel("Datum").fill(`${year}-08-14`);
+  await kasse.getByLabel("Betrag (€)").fill("1.191,07");
+  await expect(kasse.getByLabel("Umsatzsteuer")).toHaveValue("regulaer:1900");
+  await kasse.getByLabel("Notiz").fill("Messe, Tagessumme Beratung");
+  await kasse.getByRole("button", { name: "Buchen" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "gebucht: Bareinnahme über 1.191,07 €, 19 %." })).toBeVisible();
+
+  await go(`/umsatzsteuer/${year}-08`);
+  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await expect(page.getByText("Entwurf gespeichert.")).toBeVisible();
+  const kennzahlen = page.getByRole("form", { name: "Kennzahlen" });
+  await expect(kennzahlen.locator(".kz-row.total .kz-amount")).toHaveText(/^190,00/);
+
+  const vermerk = page.getByRole("form", { name: "Außerhalb von Haben abgegeben" });
+  const kz83 = vermerk.getByLabel("Kz 83 laut Protokoll");
+  await expect(kz83).toHaveAccessibleDescription(/^Laut Voranmeldung 190,00\s€, aus der gebuchten Steuer 190,17\s€ \(so meldet etwa DATEV\)\./);
+  await vermerk.getByLabel("Tag der Abgabe").fill(`${year}-09-10`);
+  await vermerk.getByLabel("Transferticket").fill("et2646rundung0817");
+  await vermerk.locator('input[type="file"]').setInputFiles({
+    name: "Uebermittlungsprotokoll_August.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\n% Übermittlungsprotokoll August\n%%EOF\n"),
+  });
+  // Weder Haben noch die gebuchte Steuer, auch wenn es nur 0,05 € sind: Haben lehnt ab wie bisher
+  await kz83.fill("190,05");
+  await vermerk.getByRole("button", { name: "Abgabe vermerken" }).click();
+  await bestaetigen(page, "Abgabe vermerken");
+  await expect(vermerk.getByRole("alert")).toContainText("weicht von der Voranmeldung (190,00\u00a0€) ab");
+
+  // Die gebuchte Steuer: Die Rückfrage nennt die Differenz und welcher Wert gilt
+  await kz83.fill("190,17");
+  await vermerk.getByRole("button", { name: "Abgabe vermerken" }).click();
+  const rueckfrage = page.getByRole("dialog", { name: "Voranmeldung als abgegeben vermerken?" });
+  await expect(rueckfrage).toContainText("Kz 83 laut Protokoll ist die gebuchte Steuer und weicht um 0,17\u00a0€ von Haben (190,00\u00a0€) ab.");
+  await expect(rueckfrage).toContainText("190,17");
+  await bestaetigen(page, "Abgabe vermerken");
+  await expect(page.getByText(`Abgegeben 10.09.${year} (vermerkt)`)).toBeVisible();
+
+  // Gespeichert ist der Wert aus dem Protokoll: Summe, Hinweis, Verlauf und Zahlung zeigen 190,17 €
+  await expect(kennzahlen.locator(".kz-row.total .kz-amount")).toHaveText(/^190,17/);
+  await expect(kennzahlen).toContainText(
+    "Kz 83 laut Übermittlungsprotokoll. Aus den Kennzahlen gerechnet wären es 190,00\u00a0€; die Differenz von 0,17\u00a0€ gilt als Rundung der Bemessungsgrundlagen.",
+  );
+  await expect(page.getByRole("region", { name: `Verlauf August ${year}` })).toContainText("Kz 83 190,17");
+  await expect(page.getByRole("region", { name: "Zahlung an das Finanzamt" })).toContainText("Offen 190,17");
+});
+
+test("Voranmeldung außerhalb von Haben abgegeben: in der alten Buchhaltung bezahlt, auch die Berichtigung (#2649)", async () => {
+  // September vor zwei Jahren, Werte von Hand wie aus der alten Buchhaltung; die Zahlung steht im übernommenen Journal
+  const year = YEAR - 2;
+  const vermerken = async (tag: string, ticket: string, kz83: string, datei: string) => {
+    const vermerk = page.getByRole("form", { name: "Außerhalb von Haben abgegeben" });
+    await vermerk.getByLabel("Tag der Abgabe").fill(tag);
+    await vermerk.getByLabel("Transferticket").fill(ticket);
+    await vermerk.getByLabel("Kz 83 laut Protokoll").fill(kz83);
+    await vermerk
+      .locator('input[type="file"]')
+      .setInputFiles({ name: datei, mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4\n% ${datei}\n%%EOF\n`) });
+    return vermerk;
+  };
+  const haken = (vermerk: Locator) => vermerk.getByRole("checkbox", { name: "In der alten Buchhaltung bezahlt (Zahlung im übernommenen Journal)" });
+
+  await go(`/umsatzsteuer/${year}-09`);
+  await page.getByRole("button", { name: /^Werte von Hand ändern/ }).click();
+  await page.getByLabel("Steuerpflichtige Umsätze 19 %").fill("500,00");
+  await page.getByLabel("Begründung der Abweichung (Pflicht)").fill("Werte laut Übermittlungsprotokoll der alten Buchhaltung");
+  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await expect(page.getByText("Entwurf gespeichert.")).toBeVisible();
+
+  const vermerk = await vermerken(`${year}-10-12`, "et2649altbuch0926", "95,00", "Protokoll_September.pdf");
+  await expect(haken(vermerk)).not.toBeChecked();
+  await expect(haken(vermerk)).toHaveAccessibleDescription(/Die Voranmeldung wird dann kein offener Posten\./);
+  await haken(vermerk).check();
+  await vermerk.getByRole("button", { name: "Abgabe vermerken" }).click();
+  await faktenZeigen(page, "Tag der Abgabe", "Transferticket", "Kz 83", "Zahlung");
+  await expect(page.getByRole("dialog", { name: "Voranmeldung als abgegeben vermerken?" })).toContainText("in der alten Buchhaltung");
+  await bestaetigen(page, "Abgabe vermerken");
+  await expect(page.getByText("Bezahlt in der alten Buchhaltung, daher kein offener Posten.")).toBeVisible();
+  await expect(page.getByText(`Abgegeben 12.10.${year} (vermerkt)`)).toBeVisible();
+  // Kein offener Posten: Die Seite zeigt keine Zahlung, die Übersicht keine Aufgabe
+  await expect(page.getByRole("region", { name: `Verlauf September ${year}` })).toContainText("Kz 83 95,00\u00a0€ · bezahlt in der alten Buchhaltung");
+  await expect(page.getByRole("region", { name: "Zahlung an das Finanzamt" })).toHaveCount(0);
+
+  // Die Berichtigung, ebenfalls aus der alten Buchhaltung: Der Haken ist vorbelegt
+  await page.getByRole("button", { name: "Berichtigte Anmeldung anlegen", exact: true }).click();
+  await expect(page.getByText("Berichtigte Anmeldung angelegt.")).toBeVisible();
+  await page.getByLabel("Steuerpflichtige Umsätze 19 %").fill("600,00");
+  await page.getByLabel("Begründung der Abweichung (Pflicht)").fill("Berichtigt laut Übermittlungsprotokoll der alten Buchhaltung");
+  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await expect(page.getByText("Entwurf gespeichert.")).toBeVisible();
+  const berichtigung = await vermerken(`${year}-11-05`, "et2649altbuch0926b", "114,00", "Protokoll_September_berichtigt.pdf");
+  await expect(haken(berichtigung)).toBeChecked();
+  await berichtigung.getByRole("button", { name: "Abgabe vermerken" }).click();
+  await bestaetigen(page, "Abgabe vermerken");
+  await expect(page.getByText(`Abgegeben 05.11.${year} (vermerkt)`)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Zahlung an das Finanzamt" })).toHaveCount(0);
+
+  await go("/");
+  await expect(page.getByText(new RegExp(`Umsatzsteuer September ${year}.* nicht bezahlt`))).toHaveCount(0);
+});
+
 test("Voranmeldung von Hand: alle angebotenen Kennzahlen eintragen, ein ungültiger Betrag meldet sich beim Speichern am Feld", async () => {
   // Mai vor dem Vorjahr: ohne Buchungen und ohne Anmeldung. Der Entwurf wird am Ende gelöscht, damit spätere Tests den
   // Monat leer vorfinden
   const year = YEAR - 2;
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     await go(`/umsatzsteuer/${year}-05`);
     const formular = page.getByRole("form", { name: "Kennzahlen" });

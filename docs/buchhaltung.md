@@ -88,12 +88,12 @@ Voranmeldung und EÜR rechnen aus dem Journal. Statt sie ein zweites Mal aus Rec
 | Prüfung | Verglichen wird |
 | --- | --- |
 | Umsatzsteuer-Verprobung, je Monat | Je Buchung die Steuer auf den Steuerkonten gegen Bemessungsgrundlage mal Satz aus Konto und [Steuerschlüssel](#steuerschlüssel-und-kennzahlen) für Umsatz-, Erwerb- und Vorsteuer je Satz (die Umsatzsteuer bei Ist erst mit der Zahlung). Ein Cent je Satz und Buchung gilt als Rundung. Bei anteiligem Vorsteuerabzug ([§ 15 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__15.html)) darf die Vorsteuer nur nicht höher sein als Bemessungsgrundlage mal Satz, wenn die nicht abziehbaren Anteile die Lücke zur vollen Vorsteuer genau füllen. Weicht die Vorsteuer eines Belegs ab, rundet meist der Lieferant je Position: ein Hinweis zum Prüfen (abziehbar ist nur die geschuldete Steuer, UStAE 15.2 Abs. 1), keine Abweichung. |
-| Gesendete Voranmeldungen | Je Zeitraum die zuletzt gesendete Anmeldung (auch eine Berichtigung) gegen die Rechnung aus dem Journal, je Kennzahl außer [Kz 50](umsatzsteuer.md#umsatzsteuer-kz-81-und-86), die schon in Kz 81 und 86 steckt; bei von Hand überschriebenen Werten die beim Speichern berechneten. So fällt auf, wenn eine Buchung oder eine neue Version von Haben einen angemeldeten Zeitraum still verändert. Ältere Anmeldungen vergleicht der Abgleich so, wie Haben sie damals berechnet hat (etwa Kz 48 ohne die Umsätze als Kleinunternehmer). |
+| Gesendete Voranmeldungen | Je Zeitraum die zuletzt gesendete Anmeldung (auch eine Berichtigung) gegen die Rechnung aus dem Journal, je Kennzahl außer [Kz 50](umsatzsteuer.md#umsatzsteuer-kz-81-und-86), die schon in Kz 81 und 86 steckt; bei von Hand überschriebenen Werten die beim Speichern berechneten; bei einem Vermerk mit Rundung Kz 83 ohne sie ([Abgabe vermerken](elster-abgabe.md#abgabe-außerhalb-von-haben-vermerken)). So fällt auf, wenn eine Buchung oder eine neue Version von Haben einen angemeldeten Zeitraum still verändert. Ältere Anmeldungen vergleicht der Abgleich so, wie Haben sie damals berechnet hat (etwa Kz 48 ohne die Umsätze als Kleinunternehmer). |
 | Übermittelte und vermerkte Jahreserklärungen | Je über Haben übermittelter Umsatzsteuererklärung und Anlage EÜR jede übermittelte Zahl gegen die Rechnung aus dem Journal, ohne Vorauszahlungen und Abschlusszahlung (sie kommen aus den Voranmeldungen); bei einer [vermerkten](jahreserklaerung.md#abgabe-außerhalb-von-haben-vermerken) jede beim Vermerk gerechnete Zahl, bei älteren Vermerken nur Gewinn bzw. Steuer. So fällt auch eine Änderung an EÜR-Zeilen auf, die keine Voranmeldung berühren. |
 | Gesendete ZM | Je Quartal mit gesendeter oder [vermerkter](umsatzsteuer.md#außerhalb-von-haben-abgegeben) [Zusammenfassender Meldung](umsatzsteuer.md#zusammenfassende-meldung) der Stand beim BZSt nach dem Vermerk und allen Meldungen gegen Kz 21 (sonstige Leistungen) und Kz 41 (Lieferungen) des Quartals aus dem Journal, in vollen Euro; bis zu einem Euro je Zeile und Voranmeldung ist Rundung. Die ZM rechnet aus den Rechnungen; eine Lieferung, die dort nicht oder falsch steht, ist steuerpflichtig ([§ 4 Nr. 1 Buchst. b UStG](https://www.gesetze-im-internet.de/ustg_1980/__4.html), Anleitung zur Voranmeldung, Zeile 19). |
 | Rechnung gegen Buchung | Je festgeschriebener Rechnung Netto und Umsatzsteuer laut Rechnung gegen die Erlös- und Steuerzeilen ihrer Buchung |
 | Vorgang gegen Buchung | Je gebuchtem Beleg die Buchung Konto für Konto gegen die Zeilen, die Haben aus den Angaben des Belegs bucht; je Zuordnung im Bankabgleich, Zeile im Kassenbuch und Pauschale der Betrag gegen das Bank-, Kassen- bzw. Aufwandskonto. Bei Ist zusätzlich: Auf eine ganz erledigte Rechnung steht auf „Umsatzsteuer nicht fällig“ nichts mehr, und ihre Zahlungen melden zusammen die Bemessungsgrundlagen der Rechnung (Kz 81, 86, 43, 48, 0 %). So fällt auch ein Rest auf, den die Verprobung mit ihrer Toleranz nicht sieht. |
-| Bank | Je Bankkonto: Anfangssaldo des ersten Kontoauszugs mit Salden, die im Journal gebuchten Zahlungen und der noch offene Teil der Umsätze bis zum Ende des letzten Auszugs mit Salden gegen dessen Endsaldo |
+| Bank | Je Bankkonto: Anfangssaldo des ersten Kontoauszugs mit Salden, die im Journal gebuchten Zahlungen und der noch offene Teil der Umsätze bis zum Ende des letzten Auszugs mit Salden gegen dessen Endsaldo. Umsätze von Hand in diesem Zeitraum zählen mit; ein als Umsatz eingetragener Kontostand zählt deshalb doppelt ([Anfangsbestand](bank-von-hand.md#anfangsbestand)). |
 | EÜR, je Jahr | AfA, GWG, Sammelposten, Restbuchwert, Entnahme von Anlagen, private Kfz-Nutzung und die Umsatzsteuer darauf gegen das Anlagenverzeichnis, sobald die AfA des Jahres gebucht ist. Im Einzelunternehmen und in der GbR: der Gewinn nach der DATEV-Formel (negativer Saldo der Erfolgs- und Steuerkonten samt Zwischenkonto der Vorsteuer und geparkter Steuer nach § 13b, SKR03 1725, SKR04 3865, Forderungen und Verbindlichkeiten im Jahr, dazu die nicht abziehbaren Beträge) gegen den Gewinn aus den Zeilen der EÜR |
 | Anzahlungsbestände | Forderungen und erhaltene Anzahlungen neuer Belegketten gegen die offenen Posten ([Anzahlungen vor Leistung](#anzahlungen-vor-leistung)) |
 
@@ -167,8 +167,9 @@ DATEV gibt SKR03 und SKR04 jedes Jahr neu heraus; Konten kommen dazu, andere fal
 
 | Zweck | SKR03 | SKR04 | Buchungsjahre |
 | --- | --- | --- | --- |
-| [Homeoffice-Tagespauschale](pauschalen.md#homeoffice-tagespauschale) | 4288 | 6348 | bis 2024 |
-| | 4287 | 6347 | ab 2025 |
+| [Homeoffice-Tagespauschale](pauschalen.md#homeoffice-tagespauschale) | 4287 | 6347 | ab 2025 |
+| | 4288 | 6348 | bis 2024 |
+| [Arbeitszimmer-Jahrespauschale](pauschalen.md#arbeitszimmer-jahrespauschale) | 4288 | 6348 | ab 2023 |
 | Erlöse als Kleinunternehmer § 19 UStG | 8195 | 4185 | bis 2024 |
 | | 8192 | 4184 | ab 2025 |
 | Vorsteuer 16 % und 5 % (2. Halbjahr 2020, [Eigener Steuersatz](belege.md#eigener-steuersatz)) | 1575 / 1568 | 1405 / 1403 | bis 2023 |
@@ -178,7 +179,7 @@ Quellen: DATEV, [Programmänderungen zum Kontenrahmen 2025](https://apps.datev.d
 
 Mit der Steuerberatung abzustimmen ist, was im DATEV-Stapel nicht zum Kontenrahmen des Jahres passt:
 
-- **Homeoffice-Pauschalen auf 4288 bzw. 6348:** alle für 2024 und, gebucht bis einschließlich Version 0.15.1, auch die für 2025 und 2026. DATEV führt das Konto seit 2024 als häusliches Arbeitszimmer und ein Konto der Tagespauschale erst ab 2025. Haben zählt dort nur die Pauschalen als Tagespauschale.
+- **Homeoffice-Pauschalen auf 4288 bzw. 6348:** alle für 2024 und, gebucht bis einschließlich Version 0.15.1, auch die für 2025 und 2026. DATEV führt das Konto seit 2024 als häusliches Arbeitszimmer und ein Konto der Tagespauschale erst ab 2025. Haben zählt dort nur die Pauschalen als Tagespauschale. Seit #2391 bucht Haben das Arbeitszimmer selbst auf 4288; alte Homeoffice-Buchungen bleiben auf dem Konto und zählen weiter als Tagespauschale, weil ihre Herkunft das entscheidet.
 - **Kleinunternehmererlöse für 2025 und 2026 auf 8195 bzw. 4185**, gebucht vor Version 0.9.0. DATEV führt das Konto 2025 nur noch für den Vorjahresvergleich und hat es 2026 gelöscht: Im Kontenrahmen 2026 sind die Nummern reserviert (Kennzeichen R, [SKR03, Seite 26](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf#page=26), [SKR04, Seite 15](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf#page=15)) und erst mit einer eigenen Kontenfunktion bebuchbar.
 - **Kleinunternehmererlöse für 2024 und früher auf 8192 bzw. 4184**, gebucht mit Version 0.9.0 bis 0.15.1: Der Kontenrahmen dieser Jahre führt das Konto noch nicht.
 - **Sachentnahmen 7 % im SKR04 auf 4630**, wohin Haben sie eine Zeit lang statt auf 4610 buchte; bei DATEV ist 4630 die Verwendung von Gegenständen zu 7 %.
@@ -261,6 +262,7 @@ Jeder Beleg bekommt eine Kategorie. Sie bestimmt das Aufwandskonto und die Zeile
 | Werbung | 4600 | 6600 |
 | Bewirtung von Geschäftspartnern (70 % abziehbar) | 4650 | 6640 |
 | Geschenke an Geschäftspartner (bis 50 € je Empfänger und Jahr) | 4630 | 6610 |
+| Geschenke an Geschäftspartner (über 50 € je Empfänger und Jahr, nicht abziehbar) | 4635 | 6620 |
 | Rechts- und Beratungskosten | 4950 | 6825 |
 | Buchführung und Steuerberatung | 4955 | 6830 |
 | Wareneinkauf (Handelsware) | 3200 | 5200 |
@@ -275,6 +277,7 @@ Jeder Beleg bekommt eine Kategorie. Sie bestimmt das Aufwandskonto und die Zeile
 | Beiträge | 4380 | 6420 |
 | Sonstiger Aufwand | 4900 | 6300 |
 | Miete für Geschäftsräume | 4210 Miete (unbewegliche Wirtschaftsgüter) | 6310 |
+| Arbeitszimmer (häuslich) | 4288 Aufwendungen für ein häusliches Arbeitszimmer (abziehbarer Anteil) | 6348 |
 | Miete für Geräte und Ausstattung (ohne Kfz) | 4960 Mieten für Einrichtungen (bewegliche Wirtschaftsgüter) | 6835 |
 | Leasing für Geräte und Ausstattung (ohne Kfz) | 4965 Mietleasing bewegliche Wirtschaftsgüter für Betriebs- und Geschäftsausstattung | 6840 |
 | Sonstiger Betriebsbedarf | 4980 | 6850 |
@@ -299,7 +302,7 @@ Die Konten der Kategorien reichen nicht immer: Wer Software, Fahrzeuge oder Proj
 
 | Angabe | Bedeutung |
 | --- | --- |
-| Elternkategorie | Eine Ausgabekategorie. Das eigene Konto zählt für Umsatzsteuer, EÜR und Bilanz wie sie. Nicht zur Wahl stehen Anlagen, Hardware, Einfuhrumsatzsteuer, Wareneinkauf, Fremdleistung, Kontoführung und Kfz-Steuer. |
+| Elternkategorie | Eine Ausgabekategorie. Das eigene Konto zählt für Umsatzsteuer, EÜR und Bilanz wie sie. Nicht zur Wahl stehen Anlagen, Hardware, Einfuhrumsatzsteuer, Wareneinkauf, Fremdleistung, Kontoführung, Kfz-Steuer und nicht abziehbare Geschenke. |
 | Kontonummer | Genau vier Ziffern in der Aufwandsklasse des Kontenrahmens (SKR03 4000 bis 4999, SKR04 6000 bis 6999), **im selben Bereich wie das Konto der Elternkategorie**: Die Steuerberatung bekommt im DATEV-Export die eigene Nummer und legt sie nach dem Kontenrahmen aus; läge sie in einem anderen Bereich, zählte das Konto dort als andere Art Aufwand. Ein Konto mit der Elternkategorie Software im Bereich Personalaufwand lehnt Haben ab. |
 | Name | Bis 80 Zeichen; er lässt sich später ändern. |
 
@@ -315,15 +318,17 @@ Ein Storno bucht das eigene Konto zurück, **Neu erfassen** übernimmt es. Ein e
 
 ### Kostenstellen
 
-Unter **Einstellungen › Eigene Konten › Kostenstellen** legst du Kennung und Namen an, etwa `KFZ_A` für Fahrzeug A. Die
-Kennung hat 1 bis 36 Zeichen (`A–Z`, `0–9`, Unterstrich, Leerzeichen; [DATEV-Buchungsstapel, Felder 37 und 38](https://developer.datev.de/de/file-format/details/datev-format/format-description/booking-batch)) und bleibt fest. Den Namen kannst du ändern. Archivierte Kostenstellen bleiben in
-alten Buchungen sichtbar und stehen für neue Zuordnungen nicht mehr zur Auswahl.
+Unter **Einstellungen › Eigene Konten › Kostenstellen** wählst du KOST1 oder KOST2 und legst Kennung und Namen an, etwa `KFZ_A` für Fahrzeug A.
+Die Kennung ist je DATEV-Feld eindeutig und hat 1 bis 36 Zeichen aus `A–Z`, `0–9`, Unterstrichen oder Leerzeichen
+([DATEV-Buchungsstapel, Felder 37 und 38](https://developer.datev.de/de/file-formats/details/datev-format/format-description/booking-batch)).
+DATEV-Feld und Kennung bleiben fest. Den Namen kannst du ändern. Archivierte Kostenstellen bleiben in alten Buchungen sichtbar und stehen für neue Zuordnungen nicht zur Auswahl.
 
 Wähle die Kostenstelle am Eingangsbeleg in der Spalte **Kostenstelle** jeder Position (eine neue Position übernimmt die der vorigen) oder an der Anlage. So können zwei Positionen mit demselben
 Sachkonto auf verschiedene Fahrzeuge entfallen. Haben verteilt die ausgewiesene Vorsteuer anteilig auf die Zeilen.
 Bei einer Rechnung über 119 € mit 19 % Vorsteuer ergeben 60 € und 40 € netto zwei Bruttoteile von 71,40 € und 47,60 €.
 Eine Teilzahlung mindert den offenen Posten um den gezahlten Betrag. Eine Gegenbuchung übernimmt die Kennungen ihrer ursprünglichen Buchung.
-Eigene Kostenstellen stehen im Journal und im DATEV-Buchungsstapel. Die Auswahl im Formular verwendet KOST1.
+
+Bei Eingangsbelegen kannst du je Position KOST1 und KOST2 wählen, sobald Kostenstellen für diese Felder angelegt sind. Im Anlagenformular wählst du KOST1. Wird die Anlage aus einem Eingangsbeleg angelegt, übernimmt sie auch KOST2 der Belegposition. Beide DATEV-Felder stehen im Journal und im DATEV-Buchungsstapel.
 Wenn entgegengesetzte Beträge für einen DATEV-Satz unterschiedliche Kostenstellen tragen würden, bleibt der Beleg
 als Entwurf offen. Korrigiere in diesem Fall die Zuordnung vor dem Buchen.
 
@@ -372,14 +377,23 @@ Regulär besteuerte Umsätze zu 0 % (Schlüssel `frei`) meldet Haben nicht; die 
 
 Unter **Buchungen** steht das Journal je Monat, neueste zuerst. Jede Buchung ist eine Zeile:
 
-- Datum und Herkunft („Rechnung“, „Beleg“, „Verrechnung“, „Bank“, „Anlage“, „Pauschale“, „Kasse“, „Ausbuchung“, „Vorsteuerfreigabe“ (Vorsteuer eines Belegs mit Leistungsdatum nach dem Belegdatum, [Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66), und Steuer nach § 13b mit Leistung nach dem Belegmonat, [§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)), „Zahlung zum Beleg“ ([bar oder privat bezahlt, früher gebucht](buchhaltung-buchungssaetze.md#zahlung-zum-beleg)), „Lohn“, „Manuell“, „Import“ (aus dem [Datenimport](belegimport.md)), in GmbH und UG „Eröffnung“ und „Ausschüttung“, oder „Gegenbuchung“). Ein Klick auf die Herkunft öffnet den Vorgang, bei „Bank“ den Umsatz im [Bankabgleich](bank.md). Bei der Steuerberatung stehen „Bank“ und „Anlage“ nur als Text, weil sie diese Seiten nicht öffnen kann.
+- Datum und Herkunft („Rechnung“, „Beleg“, „Verrechnung“, „Bank“, „Anlage“, „Pauschale“, „Arbeitszimmer“ (die [Jahrespauschale](pauschalen.md#arbeitszimmer-jahrespauschale)), „Kasse“, „Ausbuchung“, „Vorsteuerfreigabe“ (Vorsteuer eines Belegs mit Leistungsdatum nach dem Belegdatum, [Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66), und Steuer nach § 13b mit Leistung nach dem Belegmonat, [§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)), „Zahlung zum Beleg“ ([bar oder privat bezahlt, früher gebucht](buchhaltung-buchungssaetze.md#zahlung-zum-beleg)), „Lohn“, „Manuell“, „Import“ (aus dem [Datenimport](belegimport.md)), in GmbH und UG „Eröffnung“ und „Ausschüttung“, oder „Gegenbuchung“).
 - Buchungstext.
 - Soll- und Habenkonto, jeweils das größte. Weitere Konten stehen als „+n“ daneben.
 - Betrag und Steuerschlüssel.
 
 Aufgeklappt zeigt jede Buchung alle Zeilen mit Soll, Haben und Steuerschlüssel. Filtern lässt sich nach Text, Herkunft und dem Anfang der Kontonummer.
 
-Der Weg zurück geht auch: Eine festgeschriebene Rechnung nennt unter **Angaben** bei **Im Journal** ihre Buchungen, ein gebuchter Beleg hinter „Im Journal:“ seine Buchung und die der [Vorsteuerfreigabe](umsatzsteuer.md#vorsteuer-kz-66) bzw. der [Zahlung zum Beleg](buchhaltung-buchungssaetze.md#zahlung-zum-beleg), eine Zuordnung im Bankabgleich ihre Buchung unter **Zugeordnet**. Ein Klick auf „Buchung vom …“ öffnet sie im Journal. Gegenbuchungen, etwa nach der Aufhebung einer Zuordnung oder dem Storno eines Belegs, stehen daneben als „Gegenbuchung vom …“. Eine Bankzahlung führt von der Rechnung und vom gebuchten Beleg unter **Zahlungen** auf ihren Umsatz, dort steht ihre Buchung.
+Ein Klick auf die Herkunft öffnet den Vorgang, bei „Bank“ den Umsatz im [Bankabgleich](bank.md), bei „Pauschale“ und „Arbeitszimmer“ die Pauschalen des Jahres, bei „Import“ den Beleg im Archiv, wenn die Buchung auf einen [verweist](belegimport.md#paketformat). Bei der Steuerberatung stehen „Bank“, „Anlage“ und „Import“ nur als Text, weil sie diese Seiten nicht öffnen kann.
+
+Der Weg zurück geht auch; ein Klick auf „Buchung vom …“ öffnet die Buchung im Journal:
+
+- Eine festgeschriebene Rechnung nennt unter **Angaben** bei **Im Journal** ihre Buchungen.
+- Ein gebuchter Beleg nennt hinter „Im Journal:“ seine Buchung und die der [Vorsteuerfreigabe](umsatzsteuer.md#vorsteuer-kz-66) bzw. der [Zahlung zum Beleg](buchhaltung-buchungssaetze.md#zahlung-zum-beleg).
+- Eine Zuordnung im Bankabgleich nennt ihre Buchung unter **Zugeordnet**.
+- Ein übernommener Beleg im Archiv nennt bei **Im Journal** die Buchungen, die mit `beleg` auf ihn [verweisen](belegimport.md#paketformat).
+
+Gegenbuchungen, etwa nach der Aufhebung einer Zuordnung oder dem Storno eines Belegs, stehen daneben als „Gegenbuchung vom …“. Eine Bankzahlung führt von der Rechnung und vom gebuchten Beleg unter **Zahlungen** auf ihren Umsatz, dort steht ihre Buchung.
 
 Gebucht wird über Rechnungen, Belege, Bank, Kasse, Anlagen, Pauschalen, Ausbuchungen und Lohnabrechnungen; mit [manuellen Buchungen](#manuelle-und-freie-buchungen); in einer GmbH oder UG zusätzlich mit der [Eröffnung](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug) und [Ausschüttungen](gmbh-abschluss.md#gewinnausschüttung-gmbh-und-ug). Ein Klick auf eine Kontonummer öffnet das Kontenblatt des Monats.
 
@@ -393,7 +407,7 @@ Auf der Seite **Buchungen** steht der Knopf **Buchung erfassen**. Damit buchst d
 | Auslagen des Gesellschafters in ein längerfristiges Darlehen umwandeln | 0730 an 0740 Verbindlichkeiten gegenüber Gesellschaftern, Restlaufzeit 1 bis 5 Jahre | 3510 an 3514 |
 | Falsche Kontierung umbuchen | neues an altes Aufwandskonto | ebenso |
 
-Im Einzelunternehmen und in der GbR braucht der Bank-Anfangsbestand keine Buchung für die EÜR ([§ 4 Abs. 3 EStG](https://www.gesetze-im-internet.de/estg/__4.html), [§ 11 EStG](https://www.gesetze-im-internet.de/estg/__11.html)). Wenn der letzte Import oder Abruf einen Endsaldo liefert, zeigt Haben ihn unter [Bank](bank.md) auf der Karte des Kontos.
+Im Einzelunternehmen und in der GbR braucht der Bank-Anfangsbestand keine Buchung für die EÜR ([§ 4 Abs. 3 EStG](https://www.gesetze-im-internet.de/estg/__4.html), [§ 11 EStG](https://www.gesetze-im-internet.de/estg/__11.html)). Wenn der letzte Import oder Abruf einen Endsaldo liefert, zeigt Haben ihn unter [Bank](bank.md) auf der Karte des Kontos; ohne Salden trägst du den [Anfangsbestand](bank-von-hand.md#anfangsbestand) am Konto ein, nicht als Umsatz.
 
 Eine Zeile hat ein Konto mit vier Ziffern und einen Betrag im Soll oder im Haben, bis zu 20 Zeilen je Buchung; Soll und Haben müssen gleich sein. Ins Kontofeld tippst du die Nummer oder einen Teil der Bezeichnung, etwa „kapital“.
 

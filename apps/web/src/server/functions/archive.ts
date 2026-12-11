@@ -12,6 +12,7 @@ import {
   type ArchiveKind,
   attachOrderPdf,
   listOrderDocuments,
+  orderKindCounts,
   orderArchiveOverview,
   orderDocumentDetail,
   externalImportOverview,
@@ -19,7 +20,6 @@ import {
 import {
   cancelImport,
   connectionStatus,
-  legacyVoucherDetail,
   listLegacyVouchers,
   reconciliation,
   removeApiKey,
@@ -57,6 +57,7 @@ import { latestMocoImport, mocoConnectionStatus } from "../modules/archiv/index.
 import { bbSummary, latestBuchhaltungsbutlerImport, MAX_BB_EXPORT_SIZE, previewBbExport, startBuchhaltungsbutlerImport } from "../modules/archiv/index.ts";
 import { latestSevdeskExportImport, openingBalanceOverview } from "../modules/archiv/index.ts";
 import { latestWisoImport, MAX_WISO_CSV_SIZE, previewWisoCsv, startWisoImport, wisoSummary } from "../modules/archiv/index.ts";
+import { latestPapierkramExportImport } from "../modules/archiv/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import { UserError } from "../errors.ts";
 import { detailId, yearSchema } from "./schemas.ts";
@@ -90,6 +91,7 @@ export const getMigration = createServerFn({ method: "GET" })
       openingBalances,
       mocoConnection,
       mocoImport,
+      papierkramExportImport,
     ] = await Promise.all([
       connectionStatus(),
       reconciliation(),
@@ -111,6 +113,7 @@ export const getMigration = createServerFn({ method: "GET" })
       openingBalanceOverview(data.stichtag),
       mocoConnectionStatus(),
       latestMocoImport(),
+      latestPapierkramExportImport(),
     ]);
     return {
       connection,
@@ -129,6 +132,7 @@ export const getMigration = createServerFn({ method: "GET" })
       bbImport,
       wisoImport,
       accountableImport,
+      papierkramExportImport,
       openItems,
       cutoff,
       cutoffError,
@@ -304,8 +308,7 @@ export const uploadArchiveFiles = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }) => {
-    const files = await Promise.all(data.files.map(async (file) => ({ bytes: new Uint8Array(await file.arrayBuffer()), filename: file.name })));
-    return archiveUploads(context.user.id, files, { kind: data.kind, year: data.year, note: data.note });
+    return archiveUploads(context.user.id, data.files, { kind: data.kind, year: data.year, note: data.note });
   });
 
 export const getLegacyVouchers = createServerFn({ method: "GET" })
@@ -319,15 +322,6 @@ export const getLegacyVouchers = createServerFn({ method: "GET" })
     }),
   )
   .handler(async ({ data }) => listLegacyVouchers(data));
-
-export const getLegacyVoucher = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .validator(({ id }: { id: string }) => ({ id: detailId(id) }))
-  .handler(async ({ data }) => {
-    const detail = await legacyVoucherDetail(data.id);
-    if (!detail) throw notFound();
-    return detail;
-  });
 
 export const decideLegacyAccountingType = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -364,7 +358,10 @@ export const takeOverAllOpenItems = createServerFn({ method: "POST" })
 export const getOrderDocuments = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.object({ year: yearSchema, search: z.string().max(100).default(""), kind: z.enum(["AN", "AB", "LI"]).optional() }))
-  .handler(async ({ data }) => listOrderDocuments(data));
+  .handler(async ({ data }) => {
+    const [rows, arten] = await Promise.all([listOrderDocuments(data), orderKindCounts(data.year)]);
+    return { rows, arten };
+  });
 
 export const getOrderDocument = createServerFn({ method: "GET" })
   .middleware([authMiddleware])

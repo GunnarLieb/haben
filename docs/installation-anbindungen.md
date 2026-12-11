@@ -60,7 +60,7 @@ Das ist deutlich langsamer, rund 25 Sekunden je Aufruf statt einer. Für gelegen
 
 4. **ERiC laden** wie oben unter [ERiC einbinden](#eric-einbinden); mit `ERIC_WORKER_COMMAND` bietet Haben den Download auch auf arm64 an.
 
-Ausprobiert sind so bisher Prüfen, Belegabruf, Berechtigungen und Postfach mit echtem ERiC. **Eine echte Übermittlung an ELSTER unter QEMU hat noch niemand getestet.** Der Weg ist derselbe wie beim Prüfen, nur mit Zertifikat und Netz. Prüfe deine erste Meldung danach im ELSTER-Portal.
+Ausprobiert sind so bisher Prüfen und Postfach mit echtem ERiC. **Eine echte Übermittlung an ELSTER unter QEMU hat noch niemand getestet.** Der Weg ist derselbe wie beim Prüfen, nur mit Zertifikat und Netz. Prüfe deine erste Meldung danach im ELSTER-Portal.
 
 Nach jedem Update von Haben `einrichten.sh` mit der neuen Version wiederholen. `worker.sh` vergleicht beide Versionen und startet nicht, wenn sie verschieden sind; Haben zeigt dann „x86_64-Laufzeit für ERiC ist Version …“ an.
 
@@ -290,6 +290,13 @@ Ist die Bank nur nicht erreichbar, bleibt die Verbindung aktiv, und Haben versuc
 ### Die FinTS-Adresse der Bank
 
 Die Adresse nennt die Bank, meist auf ihren Seiten zu HBCI oder FinTS oder in der Anleitung für Banking-Programme; sie beginnt mit `https://`. Eine Liste der Adressen bringt Haben nicht mit.
+
+Manche Banken laufen über den Zugang einer anderen. **FYRST** nutzt den der Postbank ([Angaben](https://github.com/Speicherstadt/haben/issues/2502#issuecomment-7413285527) und [BestSign](https://github.com/Speicherstadt/haben/issues/2502#issuecomment-7414061524) aus #2502):
+
+- Bankleitzahl `10010010`, auch wenn deine IBAN eine andere enthält;
+- FinTS-Adresse `https://hbci.postbank.de/banking/hbci.do`;
+- als Anmeldename die PostbankID, als PIN ihr Passwort, Kunden-ID leer;
+- als TAN-Verfahren BestSign oder BestSign Push, danach als TAN-Medium das BestSign-Gerät. So klappt der Abruf der Umsätze.
 
 <a id="produkt-registrieren"></a>
 

@@ -37,11 +37,13 @@ Kapitel der Doku und in den [Releases](https://github.com/Speicherstadt/haben/re
 
 | Thema | Grund |
 | --- | --- |
-| Lagerbestand | Kein Kern einer Buchhaltung; gehört in eine Warenwirtschaft |
+| Lagerbestand und Bestellungen an Lieferanten | Kein Kern einer Buchhaltung; gehört in eine Warenwirtschaft. Haben setzt bei der Rechnung des Lieferanten an ([#1528](https://github.com/Speicherstadt/haben/issues/1528)) |
+| Private Einkommensteuererklärung | Arbeitslohn, Vorsorge, Kinder und Belege der vorausgefüllten Steuererklärung gehören zum Haushalt, nicht in die Buchhaltung des Betriebs; den Gewinn liefert Haben [für die Einkommensteuer](jahreserklaerung.md#für-die-einkommensteuer) ([#2739](https://github.com/Speicherstadt/haben/issues/2739)) |
 | Eigener Suchdienst (Elasticsearch, Meilisearch, Typesense o. Ä.) | Die Schnellsuche bleibt in PostgreSQL: keine Kopie der Finanzdaten außerhalb der Datenbank, Rechte und Backup an einer Stelle. Mit den Mengen aus #617 bleibt sie unter 100 ms (p95). Neu bewertet wird erst, wenn sie das trotz Index und Abfrage nicht mehr schafft oder unscharfe Suche gewünscht wird ([Entscheidung](adr/suche-postgres.md), [#1051](https://github.com/Speicherstadt/haben/issues/1051)) |
-| Stoppuhr, Projektverwaltung und Teamplanung | Gehören in eigene Werkzeuge; abrechenbare Leistungen erfasst Haben selbst oder übernimmt sie über die API („Abrechenbare Leistungen“, [#417](https://github.com/Speicherstadt/haben/issues/417)) |
+| Stoppuhr, Projektverwaltung, Teamplanung und Kalenderabgleich in beide Richtungen | Gehören in eigene Werkzeuge; abrechenbare Leistungen erfasst Haben selbst oder übernimmt sie über die API („Abrechenbare Leistungen“, [#417](https://github.com/Speicherstadt/haben/issues/417), [#2640](https://github.com/Speicherstadt/haben/issues/2640)) |
 | Eigene Shop-Anbindungen, Bestellungen und Versand | Abrechnungen der Zahlungsdienste, API und n8n decken das ab. Bestellungen mit Status, Druck-Buttons, Sendungsnummern und Webhook-Aktionen würden Haben zum Versandtool machen; eigene Seiten bekommen bewusst keine Anmeldung von Haben, weil eine fremde Seite mit der Sitzung festschreiben oder an ELSTER senden könnte ([#199](https://github.com/Speicherstadt/haben/issues/199)) |
 | Lastschrifteinzug über einen Zahlungsdienst | Gehört zum Zahlungsdienst |
+| Updates aus der Oberfläche | Die App bräuchte Rechte auf dem Server (etwa den Docker-Socket); wer sie übernimmt, hätte den ganzen Server. Updates laufen über den Weg der Installation ([Backup und Updates](installation-backup.md), [#1115](https://github.com/Speicherstadt/haben/issues/1115), [#2167](https://github.com/Speicherstadt/haben/issues/2167)) |
 | Native Apps | Haben ist eine installierbare Web-App mit Kamera und Teilen-Menü; zwei App-Stores zu pflegen lohnt nicht |
 | CRM mit Aufgaben und Push-Erinnerungen, Mitarbeiterportal | Kein Kern einer Buchhaltung für kleine Betriebe |
 | Kundenportal | Bräuchte je Instanz eine öffentliche Oberfläche neben den Finanzdaten, mit Impressum und Datenschutz für jeden Betreiber, und bei der Annahme von Angeboten die Pflichten aus § 312j BGB. Rechnungen gehen per E-Mail mit PDF, E-Rechnung und GiroCode; ein fremdes Portal holt die PDFs über die [REST-API](api.md) ([#577](https://github.com/Speicherstadt/haben/issues/577)) |
@@ -92,9 +94,9 @@ Bei der Suche nach Feldkennungen und Abläufen geprüft:
 | Quelle | Lizenz | Was drin ist |
 | --- | --- | --- |
 | [viking](https://github.com/capocasa/viking) | MIT | UStVA, USt-Erklärung, EÜR, ESt mit Anlagen, Sonstige Nachricht, Bankverbindung, Postfach mit Otto; Vorbild für Haben |
-| [erica](https://github.com/digitalservicebund/erica) (DigitalService, Steuerlotse) | MIT | Belegabruf (VaSt): Freischaltung beantragen, freischalten, Belege auflisten und abrufen; vereinfachte Einkommensteuererklärung |
+| [erica](https://github.com/digitalservicebund/erica) (DigitalService, Steuerlotse) | MIT | Belegabruf (VaSt) und vereinfachte Einkommensteuererklärung |
 | [EasyCash&Tax](https://github.com/Thomas-Mielke-Software/EasyCash) | GPL-3.0 | Feldkennungen der Anlage EÜR und AVEÜR |
 | [finamt](https://github.com/spaceoctahedron/finamt) | AGPL-3.0 | Umsatzsteuererklärung |
 | [elster-form-helper-api](https://github.com/dennismenken/elster-form-helper-api) | MIT | Zeilen und Texte der Vordrucke für USt, GewSt und KSt 2020–2025, aber keine Feldkennungen |
-| [sturm](https://github.com/C-0711/sturm.0711.io) | ohne Lizenzangabe | Feldliste der Jahresdokumentation 2024 (Kontext, Kennung, Format) für alle Anlagen der Einkommensteuer; Haben übernimmt daraus nur die amtlichen Feldkennungen der Anlage N und der Arbeitnehmerzeilen der Anlage Vorsorgeaufwand |
-| [lohnsteuer-bmf](https://pypi.org/project/lohnsteuer-bmf/) | MIT | Einkommensteuertarif und Parameter 2024–2026 nach BMF-Programmablaufplan; Referenz für die Tests der Steuerprognose |
+| [sturm](https://github.com/C-0711/sturm.0711.io) | ohne Lizenzangabe | Feldliste der Jahresdokumentation 2024 (Kontext, Kennung, Format) für alle Anlagen der Einkommensteuer |
+| [lohnsteuer-bmf](https://pypi.org/project/lohnsteuer-bmf/) | MIT | Lohnsteuer und Parameter 2024–2026 nach BMF-Programmablaufplan; Querprobe für die Tests der Lohnsteuer |

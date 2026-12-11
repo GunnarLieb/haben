@@ -42,6 +42,7 @@ export const JOURNAL_SOURCE = {
   allocation: "Bank",
   asset: "Anlage",
   pauschale: "Pauschale",
+  pauschaleArbeitszimmer: "Arbeitszimmer",
   kasse: "Kasse",
   ausbuchung: "Ausbuchung",
   manuell: "Manuell",
@@ -53,8 +54,14 @@ export const JOURNAL_SOURCE = {
 } as const;
 export type JournalSource = keyof typeof JOURNAL_SOURCE;
 
-/** Detailseite des Vorgangs hinter einer Buchung; bei einer Bankzuordnung ihr Umsatz im Bankabgleich (#1855) */
-export type Vorgang = { to: "/rechnungen/$id" | "/belege/$id" | "/anlagen/$id"; id: string } | { to: "/bank"; umsatz: string };
+/**
+ * Detailseite des Vorgangs hinter einer Buchung; bei einer Bankzuordnung ihr Umsatz im Bankabgleich (#1855), bei einer
+ * übernommenen Buchung mit Verweis ihr Beleg im Archiv (#2651)
+ */
+export type Vorgang = { to: "/rechnungen/$id" | "/belege/$id" | "/anlagen/$id" | "/archiv/beleg/$id"; id: string } | { to: "/bank"; umsatz: string };
+
+/** Herkunft einer Pauschale; die Jahrespauschale Arbeitszimmer hat eine eigene (#2391), steht aber auf derselben Seite */
+export const istPauschale = (sourceType: string): boolean => sourceType === "pauschale" || sourceType === "pauschaleArbeitszimmer";
 
 /**
  * Vorgang zur Herkunft einer Buchung, wenn er eine eigene Detailseite hat (Journal und Kontenblatt); sonst null, dann
@@ -66,6 +73,7 @@ export function vorgangZurHerkunft(e: {
   invoiceId: string | null;
   documentId: string | null;
   transactionId: string | null;
+  voucherId: string | null;
 }): Vorgang | null {
   if (e.sourceType === "invoice") return { to: "/rechnungen/$id", id: e.sourceId };
   // Freigabe der Vorsteuer zum Leistungsdatum (#693): Quelle ist der Beleg selbst (vorsteuer-freigabe.ts)
@@ -75,6 +83,8 @@ export function vorgangZurHerkunft(e: {
   if (e.sourceType === "asset") return { to: "/anlagen/$id", id: e.sourceId };
   // Zahlung über die Bank (#1855): Quelle ist die Zuordnung, und die hängt an ihrem Umsatz
   if (e.sourceType === "allocation" && e.transactionId) return { to: "/bank", umsatz: e.transactionId };
+  // Übernommene Buchung mit Verweis auf ihren Beleg (#2651): das Original im Archiv
+  if (e.sourceType === "import" && e.voucherId) return { to: "/archiv/beleg/$id", id: e.voucherId };
   return null;
 }
 

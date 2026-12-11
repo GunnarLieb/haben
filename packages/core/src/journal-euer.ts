@@ -23,8 +23,8 @@ import { ustVerrechnungskonten } from "./ust-verrechnung.ts";
  *
  * Wie computeEuer: Die selbst geschuldete Steuer nach § 13b und beim innergemeinschaftlichen Erwerb zählt nicht (sie
  * steht als Umsatz- und Vorsteuer gleich hoch im Journal), die Einfuhrumsatzsteuer ist Vorsteuer, eine Anlage wirkt über
- * die AfA, ein Privatanteil ist Entnahme, die Gewerbesteuer und nicht abziehbare Nebenleistungen stehen nur nachrichtlich,
- * von der Bewirtung sind 70 % abziehbar.
+ * die AfA, ein Privatanteil ist Entnahme, die Gewerbesteuer, nicht abziehbare Nebenleistungen und Geschenke über der
+ * Freigrenze stehen nur nachrichtlich, von der Bewirtung sind 70 % abziehbar.
  *
  * Die Summe gilt je Buchung (`euerAusZeilen` mit den Zeilen einer Buchung): Eine Ausbuchung (Skonto, Forderungsausfall)
  * wirkt als Ganzes nicht, in der EÜR zählt nur, was gezahlt wird; in einer Buchung mit § 13b oder Erwerb wirkt die nicht
@@ -66,7 +66,15 @@ export type EuerZuordnung = EuerLineKey | "ustZahlung" | "nichtAbziehbar";
  * des Anlagenverzeichnisses, „darlehenAnlagevermoegen“ eine Zahlung auf ein Darlehen für Anlagevermögen, „anlagenverkauf“
  * eine Rechnung mit „Verkauf aus dem Anlagevermögen“ (#2022)
  */
-export type EuerHerkunft = "pauschale" | "asset" | "anlage" | "darlehenAnlagevermoegen" | "anlagenverkauf" | "kartenCashback" | "sonst";
+export type EuerHerkunft =
+  | "pauschale"
+  | "pauschaleArbeitszimmer"
+  | "asset"
+  | "anlage"
+  | "darlehenAnlagevermoegen"
+  | "anlagenverkauf"
+  | "kartenCashback"
+  | "sonst";
 
 /**
  * Die EÜR-Zeile eines Kontos, oder null, wenn es in der EÜR nicht wirkt (Bank, Kasse, Forderungen, Verbindlichkeiten,
@@ -157,6 +165,8 @@ export interface EuerAusJournal {
   anlagenverkauf?: Cents;
   /** Nicht abziehbarer Teil der Bewirtung (30 %), wie EuerResult.bewirtungNichtAbziehbar */
   bewirtungNichtAbziehbar: Cents;
+  /** Nicht abziehbare Geschenke, wie EuerResult.geschenkeNichtAbziehbar */
+  geschenkeNichtAbziehbar: Cents;
   /** Gewerbesteuer und nicht abziehbare Nebenleistungen, wie EuerResult.gewerbesteuerNichtAbziehbar */
   gewerbesteuerNichtAbziehbar: Cents;
   /**
@@ -168,7 +178,7 @@ export interface EuerAusJournal {
 }
 
 /** Wofür ein Konto einen Betrag liefert: eine Zeile der EÜR oder einer der nicht abziehbaren Teile */
-export type EuerKontoZeile = EuerLineKey | "bewirtungNichtAbziehbar" | "gewerbesteuerNichtAbziehbar";
+export type EuerKontoZeile = EuerLineKey | "bewirtungNichtAbziehbar" | "geschenkeNichtAbziehbar" | "gewerbesteuerNichtAbziehbar";
 
 /** Ein Betrag einer Zeile der EÜR aus einem Konto */
 export interface EuerKontoBetrag {
@@ -179,7 +189,7 @@ export interface EuerKontoBetrag {
 }
 
 export function leereEuerAusJournal(mitKonten = false): EuerAusJournal {
-  return { zeilen: {}, bewirtungNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0, ...(mitKonten ? { konten: [] } : {}) };
+  return { zeilen: {}, bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0, ...(mitKonten ? { konten: [] } : {}) };
 }
 
 /**
@@ -222,6 +232,10 @@ export function euerAusZeilen(
     } else if (zuordnung === "nichtAbziehbar") {
       summe.gewerbesteuerNichtAbziehbar += soll;
       konto("gewerbesteuerNichtAbziehbar", zeile.account, soll);
+    } else if (zuordnung === "ausgabe:geschenkeNichtAbziehbar") {
+      // Über der Freigrenze ganz nicht abziehbar (§ 4 Abs. 5 Satz 1 Nr. 1 EStG), brutto: Der Satz trägt keine Vorsteuer
+      summe.geschenkeNichtAbziehbar += soll;
+      konto("geschenkeNichtAbziehbar", zeile.account, soll);
     } else if (zuordnung === "ausgabe:bewirtung") {
       // 30 % sind nicht abziehbar (§ 4 Abs. 5 Nr. 2 EStG), gerundet wie computeEuer
       const abziehbar = roundHalfAwayFromZero((soll * 7) / 10);

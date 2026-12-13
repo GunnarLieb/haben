@@ -141,7 +141,7 @@ describe.skipIf(!testDatabaseUrl)("Belegimport: Personenkonten als offene Posten
         expect((await vat.computeVatFigures({ year: 2027, month: 1 })).kz81).toBe(mode === "ist" ? 100000 : 0);
         await stimmig(2026);
         await stimmig(2027);
-        // § 19 Abs. 1 UStG: Der Gesamtumsatz nimmt das Entgelt aus der Zahlung und leitet das Netto aus der Rechnung ab
+        // § 19 Abs. 2 UStG: Der Gesamtumsatz nimmt das Entgelt aus der Zahlung und leitet das Netto aus der Rechnung ab
         expect(await journalUmsatz(2026)).toEqual([]);
         expect(await journalUmsatz(2027)).toEqual([expect.objectContaining({ occurredOn: "2027-01-12", gross: 119000, net: 100000, basisSource: "derived" })]);
       });

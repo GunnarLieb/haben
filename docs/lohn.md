@@ -64,7 +64,12 @@ Rechnet Haben für eine Person einige Monate nicht ab, vermerkst du das auf ihre
 - **Extern abgerechnet** gilt etwa nach dem Wechsel zur Kanzlei.
 - **Ruhend, ohne Lohn** gilt für Elternzeit oder unbezahlten Urlaub.
 
-Im [Jahresabschluss](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug) der GmbH und UG sperren diese Monate nicht, wenn Haben dort keine gültige Abrechnung hat; stattdessen steht ein Hinweis mit dem Vermerk unter **Offene Punkte**, beim Grund „extern“ mit dem Zusatz „in Haben nicht gebucht“. Ein Entwurf oder eine ungebuchte Abrechnung im Zeitraum sperrt weiter. Hast du den laufenden Lohn aus der Abrechnung des Lohnbüros gebucht ([Extern abgerechnet](#extern-abgerechnet)), ist der Monat auch ohne Vermerk erledigt; der Hinweis nennt ihn dann „extern abgerechnet und gebucht“. Ein extern gebuchter sonstiger Bezug allein erledigt einen Beschäftigungsmonat nicht: Daneben rechnet Haben den Monat nicht, also fehlt der laufende Lohn des Lohnbüros, und der Monat sperrt.
+Im [Jahresabschluss](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug) der GmbH und UG gilt für diese Monate:
+
+- Ohne gültige Abrechnung in Haben sperren sie nicht; stattdessen steht ein Hinweis mit dem Vermerk unter **Offene Punkte**, beim Grund „extern“ mit dem Zusatz „in Haben nicht gebucht“.
+- Ein Entwurf oder eine ungebuchte Abrechnung im Zeitraum sperrt weiter.
+- Ist der laufende Lohn aus der Abrechnung des Lohnbüros gebucht ([Extern abgerechnet](#extern-abgerechnet)), ist der Monat auch ohne Vermerk erledigt; der Hinweis nennt ihn dann „extern abgerechnet und gebucht“.
+- Ein extern gebuchter sonstiger Bezug allein erledigt einen Beschäftigungsmonat nicht: Daneben rechnet Haben den Monat nicht, also fehlt der laufende Lohn des Lohnbüros, und der Monat sperrt.
 
 ## Monat abrechnen
 

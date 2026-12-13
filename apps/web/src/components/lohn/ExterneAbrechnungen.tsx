@@ -108,10 +108,24 @@ function Zeile({ x, name }: { x: Extern; name: string }) {
           onClose={() => setFragen(false)}
         >
           <p>Haben bucht am selben Tag gegen; die Abrechnung bleibt mit dem Vermerk „Storniert“ stehen. Danach lässt sich der Monat neu buchen.</p>
-          {x.sachbezugKfz > 0 && <p>Mit der Buchung geht auch die Umsatzsteuer auf den Sachbezug aus der Voranmeldung für {monat}.</p>}
+          {x.sachbezugMitUmsatzsteuer && <p>Mit der Buchung geht auch die Umsatzsteuer auf den Sachbezug aus der Voranmeldung für {monat}.</p>}
         </ConfirmDialog>
       </td>
     </tr>
+  );
+}
+
+function feldHinweis(f: BetragsFeld) {
+  const { hint, doku } = BETRAGS_FELDER[f];
+  if (!doku) return hint;
+  return (
+    <>
+      {hint} (
+      <a href={doku.href} target="_blank" rel="noreferrer">
+        {doku.text}
+      </a>
+      )
+    </>
   );
 }
 
@@ -171,7 +185,7 @@ function Buchen({ m, onDone }: { m: { id: string; name: string; art: Beschaeftig
       </div>
       <div className="form-row cols-2">
         {felderFuer(m.art).map((f) => (
-          <Field key={f} label={`${BETRAGS_FELDER[f].label} in Euro`} hint={BETRAGS_FELDER[f].hint} error={error(f)}>
+          <Field key={f} label={`${BETRAGS_FELDER[f].label} in Euro`} hint={feldHinweis(f)} error={error(f)}>
             {(control) => (
               <input
                 {...control}

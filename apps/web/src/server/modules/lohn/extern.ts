@@ -195,17 +195,29 @@ export async function storniereExterneAbrechnung(actor: string, input: z.input<t
   });
 }
 
-export type ExterneAbrechnungMitStorno = Omit<ExterneAbrechnung, "sha256"> & { storno: { date: string; reason: string } | null };
+export type ExterneAbrechnungMitStorno = Omit<ExterneAbrechnung, "sha256"> & {
+  storno: { date: string; reason: string } | null;
+  /** Ob Haben Umsatzsteuer auf den Sachbezug gebucht hat; als Kleinunternehmer nicht */
+  sachbezugMitUmsatzsteuer: boolean;
+};
 
 /** Externe Abrechnungen eines Mitarbeiters, neueste zuerst nach Monat, mit Storno */
 export async function externeAbrechnungen(employeeId: string, q: Db | Tx = db): Promise<ExterneAbrechnungMitStorno[]> {
+  const mitUmsatzsteuer = sql<boolean>`exists (select 1 from ${schema.journalEntries} e join ${schema.journalLines} l on l.entry_id = e.id
+    where e.source_type = 'lohn' and e.source_id = ${schema.externalPayslips.id} and e.reverses_id is null and l.tax_code is not null)`;
   const rows = await q
-    .select({ x: schema.externalPayslips, storno: schema.externalPayslipCancellations })
+    .select({ x: schema.externalPayslips, storno: schema.externalPayslipCancellations, sachbezugMitUmsatzsteuer: mitUmsatzsteuer })
     .from(schema.externalPayslips)
     .leftJoin(schema.externalPayslipCancellations, eq(schema.externalPayslipCancellations.externalPayslipId, schema.externalPayslips.id))
     .where(eq(schema.externalPayslips.employeeId, employeeId))
     .orderBy(asc(schema.externalPayslips.year), asc(schema.externalPayslips.month), asc(schema.externalPayslips.createdAt));
-  return rows.map(({ x: { sha256: _, ...x }, storno }) => ({ ...x, storno: storno && { date: storno.date, reason: storno.reason } })).reverse();
+  return rows
+    .map(({ x: { sha256: _, ...x }, storno, sachbezugMitUmsatzsteuer }) => ({
+      ...x,
+      storno: storno && { date: storno.date, reason: storno.reason },
+      sachbezugMitUmsatzsteuer,
+    }))
+    .reverse();
 }
 
 /** Nicht stornierte externe Abrechnungen eines Jahres oder Monats, für Monatsübersicht und Jahresabschluss */

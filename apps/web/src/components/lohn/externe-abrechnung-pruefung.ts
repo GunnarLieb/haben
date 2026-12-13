@@ -28,12 +28,17 @@ export type BetragsFeld =
   | "pauschsteuer"
   | "auszahlung";
 
-export const BETRAGS_FELDER: Record<BetragsFeld, { label: string; hint?: string }> = {
+/** Abschnitt der Hilfe zu Dienstwagen und Fahrtkostenzuschuss (docs/lohn.md) */
+export const SACHBEZUG_DOKU = "https://haben.app/lohn.html#dienstwagen-und-fahrtkostenzuschuss";
+
+export const BETRAGS_FELDER: Record<BetragsFeld, { label: string; hint?: string; doku?: { href: string; text: string } }> = {
   brutto: { label: "Brutto", hint: "Gesamtbrutto, mit Sachbezügen und steuerfreien Zuschüssen" },
   // #3052: Teile des Bruttos auf eigenen Konten
   sachbezugKfz: {
     label: "Davon Sachbezug Dienstwagen",
-    hint: "Geldwerter Vorteil laut Abrechnung, etwa 1 % des Listenpreises; Haben bucht darauf Umsatzsteuer",
+    // Elektro- und Hybridautos: volle Bemessung in der Umsatzsteuer (BMF-Schreiben vom 7. Februar 2022), Haben rechnet zu wenig
+    hint: "Haben rechnet daraus die Umsatzsteuer; bei Elektro- und Hybridautos ist sie höher",
+    doku: { href: SACHBEZUG_DOKU, text: "Dienstwagen" },
   },
   fahrtkostenzuschuss: { label: "Davon steuerfreier Fahrtkostenzuschuss", hint: "Etwa für ein Jobticket, § 3 Nr. 15 EStG" },
   lohnsteuer: { label: "Lohnsteuer" },

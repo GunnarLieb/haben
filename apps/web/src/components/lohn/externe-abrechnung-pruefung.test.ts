@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { felderFuer, pruefeExterne, type ExterneEingabe } from "./externe-abrechnung-pruefung.ts";
+import { BETRAGS_FELDER, felderFuer, pruefeExterne, SACHBEZUG_DOKU, type ExterneEingabe } from "./externe-abrechnung-pruefung.ts";
 
 const gut: ExterneEingabe = {
   monat: "2026-10",
@@ -68,6 +69,14 @@ describe("Prüfung „Externe Abrechnung buchen“ (#2159)", () => {
   });
 
   describe("Sachbezug Dienstwagen und Fahrtkostenzuschuss (#3052)", () => {
+    it("der Hinweis am Sachbezug nennt Elektro- und Hybridautos und verweist auf den Abschnitt der Hilfe", () => {
+      expect(BETRAGS_FELDER.sachbezugKfz).toMatchObject({ hint: expect.stringContaining("Elektro- und Hybridautos"), doku: { href: SACHBEZUG_DOKU } });
+      expect(SACHBEZUG_DOKU).toBe("https://haben.app/lohn.html#dienstwagen-und-fahrtkostenzuschuss");
+      const doku = readFileSync(new URL("../../../../../docs/lohn.md", import.meta.url), "utf8");
+      expect(doku).toContain("\n### Dienstwagen und Fahrtkostenzuschuss\n");
+      expect(doku).toMatch(/\*\*Elektro- und Hybridautos:\*\*/);
+    });
+
     const dienstwagen: ExterneEingabe = {
       ...gut,
       betraege: { ...gut.betraege, brutto: "3.599,00", sachbezugKfz: "300,00", fahrtkostenzuschuss: "49,00", auszahlung: "2.296,03" },

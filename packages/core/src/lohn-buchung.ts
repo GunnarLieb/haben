@@ -104,7 +104,9 @@ export interface LohnBuchungsAbrechnung {
  * Die Überlassung des Fahrzeugs an Beschäftigte ist eine Leistung gegen Arbeitsleistung. Bemessen nach den lohnsteuerlichen
  * Werten (1 % des Listenpreises, 0,03 % je Entfernungskilometer) gelten diese als Bruttowerte, aus denen die Umsatzsteuer
  * herauszurechnen ist, ohne den Abschlag von 20 % für Kosten ohne Vorsteuer, den es nur für die Privatnutzung durch den
- * Unternehmer gibt (UStAE 15.23 Abs. 11 Nr. 1 Satz 4 und 5; nach Sekundärquellen, am Original noch zu prüfen).
+ * Unternehmer gibt (UStAE 15.23 Abs. 11 Satz 2 Nr. 1; so rechnet auch das Umsatzsteuer-Handbuch 2022 des BMF:
+ * 6.480 € → 1.034,62 € Steuer). Nicht abgebildet: Für Elektro- und Hybridfahrzeuge gilt in der Umsatzsteuer der volle
+ * Listenpreis (BMF-Schreiben vom 7. Februar 2022, BStBl I S. 197), der Sachbezug der Abrechnung ist dann zu niedrig.
  */
 export const LOHN_SACHBEZUG_KONTEN = {
   SKR03: { sachzuwendungen: "4152", sachzuwendungenGgf: "4153", fahrtkosten: "4175", kfz: "8611", kfzOhneUst: "8614" },

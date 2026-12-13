@@ -80,6 +80,7 @@ describe.skipIf(!testDatabaseUrl)("Sachbezug in der externen Abrechnung (Postgre
   let lohn: typeof import("./index.ts");
   let vat: typeof import("../umsatzsteuer/index.ts");
   let reports: typeof import("../auswertungen/reports.ts");
+  let auswertungen: typeof import("../auswertungen/index.ts");
   let sql: postgres.Sql;
   const actor = "test-user";
   const november = { year: 2026, month: 11 };
@@ -89,6 +90,7 @@ describe.skipIf(!testDatabaseUrl)("Sachbezug in der externen Abrechnung (Postgre
     lohn = await import("./index.ts");
     vat = await import("../umsatzsteuer/index.ts");
     reports = await import("../auswertungen/reports.ts");
+    auswertungen = await import("../auswertungen/index.ts");
   }, 30_000);
 
   afterAll(async () => {
@@ -150,12 +152,15 @@ describe.skipIf(!testDatabaseUrl)("Sachbezug in der externen Abrechnung (Postgre
       );
       // Wie jede Voranmeldung (computeUstva): Bemessung auf volle Euro abgerundet, die Steuer daraus, 426 € × 19 % = 80,94 €
       expect(await vat.computedValues(november)).toMatchObject({ kz81: 426_00, kz83: 80_94 });
-      expect(await lohn.externeAbrechnungen(employeeId)).toMatchObject([{ sachbezugKfz: 507_50, fahrtkostenzuschuss: 0 }]);
+      expect(await lohn.externeAbrechnungen(employeeId)).toMatchObject([{ sachbezugKfz: 507_50, fahrtkostenzuschuss: 0, sachbezugMitUmsatzsteuer: true }]);
+      // Gesamtumsatz (§ 19 Abs. 2 UStG): das Nettoentgelt des Sachbezugs
+      expect((await auswertungen.gesamtumsatzForYear(2026)).included).toBe(426_47);
 
       await lohn.storniereExterneAbrechnung(actor, { id, grund: "Sachbezug falsch" }, "2026-12-04");
       const [, storno] = await zeilen(id);
       expect(storno!.map(([konto, soll, haben, schluessel]) => [konto, haben, soll, schluessel]).sort()).toEqual([...gebucht!].sort());
       expect(await vat.computedValues(november)).toMatchObject({ kz81: 0, kz83: 0 });
+      expect((await auswertungen.gesamtumsatzForYear(2026)).included).toBe(0);
     },
   );
 
@@ -189,6 +194,13 @@ describe.skipIf(!testDatabaseUrl)("Sachbezug in der externen Abrechnung (Postgre
     expect(gebucht).toContainEqual(["4949", 0, 300_00, null]);
     expect(gebucht!.some(([, , , schluessel]) => schluessel !== null)).toBe(false);
     expect(await vat.computedValues(november)).toMatchObject({ kz81: 0, kz83: 0 });
+    // Ohne Umsatzsteuer sagt die Rückfrage beim Storno nichts von der Voranmeldung
+    expect(await lohn.externeAbrechnungen(employeeId)).toMatchObject([{ sachbezugKfz: 300_00, sachbezugMitUmsatzsteuer: false }]);
+    // Der Sachbezug zählt zum Gesamtumsatz, an dem die Grenze des Kleinunternehmers hängt (§ 19 Abs. 1 und 2 UStG)
+    const umsatz = await auswertungen.gesamtumsatzForYear(2026);
+    expect([umsatz.included, umsatz.complete]).toEqual([300_00, true]);
+    await lohn.storniereExterneAbrechnung(actor, { id, grund: "Sachbezug falsch" }, "2026-12-04");
+    expect((await auswertungen.gesamtumsatzForYear(2026)).included).toBe(0);
   });
 
   it("lehnt ab: Auszahlung ohne Abzug des Sachbezugs, Sachbezug über dem Brutto, negative Beträge", async () => {

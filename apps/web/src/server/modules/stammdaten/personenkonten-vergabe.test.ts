@@ -91,31 +91,32 @@ describe.skipIf(!testDatabaseUrl)("Vergabe fehlender DATEV-Personenkonten (Postg
     );
   }
 
-  for (const kr of ["SKR03", "SKR04"] as const) {
-    // Bekäme ein Kontakt die Nummer automatisch, landeten seine Belege im DATEV-Stapel auf dem Konto eines anderen Partners
-    it(`${kr}: vergibt keine Nummer, auf die Buchungen aus einem Belegimport gehen`, async () => {
-      await belegimport(kr);
-      const neu = await contacts.createContact(actor, input("Neu GmbH", { isSupplier: true }));
-      const result = await vergabe.vergibPersonenkonten(actor, [
-        { contactId: neu.id, rolle: "debitor" },
-        { contactId: neu.id, rolle: "kreditor" },
-      ]);
-      expect(Object.fromEntries(result)).toEqual({ [`${neu.id}:debitor`]: 10002, [`${neu.id}:kreditor`]: 70002 });
-    });
+  // Bekäme ein Kontakt die Nummer automatisch, landeten seine Belege im DATEV-Stapel auf dem Konto eines anderen Partners.
+  // Die Vergabe hängt nicht vom Kontenrahmen ab: SKR03 hier, SKR04 im nächsten Fall
+  it("SKR03: vergibt keine Nummer, auf die Buchungen aus einem Belegimport gehen", async () => {
+    await belegimport("SKR03");
+    // Ohne das Journal wäre die nächste Nummer nach 10000 und 70000 genau die gebuchte 10001 bzw. 70001
+    await contacts.createContact(actor, input("Bestand GmbH", { isSupplier: true, debitorNr: 10000, kreditorNr: 70000 }));
+    const neu = await contacts.createContact(actor, input("Neu GmbH", { isSupplier: true }));
+    const result = await vergabe.vergibPersonenkonten(actor, [
+      { contactId: neu.id, rolle: "debitor" },
+      { contactId: neu.id, rolle: "kreditor" },
+    ]);
+    expect(Object.fromEntries(result)).toEqual({ [`${neu.id}:debitor`]: 10002, [`${neu.id}:kreditor`]: 70002 });
+  });
 
-    // Wer die Nummer von Hand einträgt, meint den Partner der importierten Buchungen; seine Belege sollen dorthin
-    it(`${kr}: nimmt eine Nummer von Hand an, auf die Buchungen aus einem Belegimport gehen`, async () => {
-      await belegimport(kr);
-      const kunde = await contacts.createContact(actor, input("Kunde GmbH", { debitorNr: 10001 }));
-      const lieferant = await contacts.createContact(actor, input("Lieferant GmbH", { isCustomer: false, isSupplier: true }));
-      await contacts.updateContact(actor, lieferant.id, input("Lieferant GmbH", { isCustomer: false, isSupplier: true, kreditorNr: 70001 }));
-      const result = await vergabe.vergibPersonenkonten(actor, [
-        { contactId: kunde.id, rolle: "debitor" },
-        { contactId: lieferant.id, rolle: "kreditor" },
-      ]);
-      expect(Object.fromEntries(result)).toEqual({ [`${kunde.id}:debitor`]: 10001, [`${lieferant.id}:kreditor`]: 70001 });
-    });
-  }
+  // Wer die Nummer von Hand einträgt, meint den Partner der importierten Buchungen; seine Belege sollen dorthin
+  it("SKR04: nimmt eine Nummer von Hand an, auf die Buchungen aus einem Belegimport gehen", async () => {
+    await belegimport("SKR04");
+    const kunde = await contacts.createContact(actor, input("Kunde GmbH", { debitorNr: 10001 }));
+    const lieferant = await contacts.createContact(actor, input("Lieferant GmbH", { isCustomer: false, isSupplier: true }));
+    await contacts.updateContact(actor, lieferant.id, input("Lieferant GmbH", { isCustomer: false, isSupplier: true, kreditorNr: 70001 }));
+    const result = await vergabe.vergibPersonenkonten(actor, [
+      { contactId: kunde.id, rolle: "debitor" },
+      { contactId: lieferant.id, rolle: "kreditor" },
+    ]);
+    expect(Object.fromEntries(result)).toEqual({ [`${kunde.id}:debitor`]: 10001, [`${lieferant.id}:kreditor`]: 70001 });
+  });
 
   it("vergibt bei gleichzeitigen Vorgängen verschiedene Nummern", async () => {
     const a = await contacts.createContact(actor, input("A GmbH"));

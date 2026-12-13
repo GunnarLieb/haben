@@ -47,7 +47,8 @@ export async function personenkontoKontakt(tx: Tx, rolle: PersonenkontoRolle, nr
 
 /**
  * Wie `personenkontoKontakt`, dazu der gelöschte Kontakt, für den die Nummer freigehalten ist; null = frei. Dieselben
- * Quellen wie `vergebeneNummern`, für eine einzelne Nummer, etwa aus einem Umzug.
+ * Quellen wie `vergebeneNummern` außer dem Journal, für eine einzelne Nummer, etwa aus einem Umzug: Wer eine Nummer
+ * einträgt oder importiert, auf die Buchungen gehen, meint den Partner dieser Buchungen; seine Belege sollen dorthin.
  */
 export async function personenkontoBelegtVon(tx: Tx, rolle: PersonenkontoRolle, nr: number, contactId: string | null): Promise<string | null> {
   const kontakt = await personenkontoKontakt(tx, rolle, nr, contactId);

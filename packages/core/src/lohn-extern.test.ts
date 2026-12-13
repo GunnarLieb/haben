@@ -3,20 +3,20 @@ import { type ExterneLohnabrechnung, externeAbrechnungProbleme, externeLohnBuchu
 import type { PostingLine } from "./posting.ts";
 
 /*
- * Extern abgerechneter Lohn (#2159). Die Beträge sind die einer Kanzleiabrechnung für einen Angestellten im Januar 2023
- * (Brutto mit steuerfreiem Jobticket-Zuschuss); Konten aus dem DATEV-Kontenrahmen 2026 wie in lohn-buchung.test.ts.
+ * Extern abgerechneter Lohn (#2159), mit erfundenen Beträgen; Konten aus dem DATEV-Kontenrahmen 2026 wie in
+ * lohn-buchung.test.ts.
  */
 
 const ANGESTELLT: ExterneLohnabrechnung = {
   art: "beschaeftigt",
-  brutto: 3163_40,
-  lohnsteuer: 349_25,
+  brutto: 3250_00,
+  lohnsteuer: 352_16,
   soli: 0,
   kirchensteuer: 0,
-  svArbeitnehmer: 616_36,
-  svArbeitgeber: 703_79,
+  svArbeitnehmer: 650_81,
+  svArbeitgeber: 690_40,
   pauschsteuer: 0,
-  auszahlung: 2197_79,
+  auszahlung: 2247_03,
 };
 
 /** Gesellschafter-Geschäftsführer ohne Sozialversicherung mit einer Tantieme als sonstigem Bezug, Steuerklasse VI */
@@ -55,21 +55,21 @@ function buchung(a: ExterneLohnabrechnung, kr: "SKR03" | "SKR04", rf: "gmbh" | "
 describe("externe Lohnabrechnung buchen", () => {
   it("SKR03: Angestellter, Aufwand und Arbeitgeberanteil an Auszahlung, Lohnsteuer und Beiträge", () => {
     expect(buchung(ANGESTELLT, "SKR03")).toEqual([
-      ["4120", 3163_40, 0],
-      ["4130", 703_79, 0],
-      ["1740", 0, 2197_79],
-      ["1741", 0, 349_25],
-      ["1742", 0, 1320_15],
+      ["4120", 3250_00, 0],
+      ["4130", 690_40, 0],
+      ["1740", 0, 2247_03],
+      ["1741", 0, 352_16],
+      ["1742", 0, 1341_21],
     ]);
   });
 
   it("SKR04: Angestellter auf 6020, 6110 und 3720 bis 3740", () => {
     expect(buchung(ANGESTELLT, "SKR04")).toEqual([
-      ["6020", 3163_40, 0],
-      ["6110", 703_79, 0],
-      ["3720", 0, 2197_79],
-      ["3730", 0, 349_25],
-      ["3740", 0, 1320_15],
+      ["6020", 3250_00, 0],
+      ["6110", 690_40, 0],
+      ["3720", 0, 2247_03],
+      ["3730", 0, 352_16],
+      ["3740", 0, 1341_21],
     ]);
   });
 
@@ -115,14 +115,14 @@ describe("externe Lohnabrechnung buchen", () => {
 
 describe("externe Lohnabrechnung prüfen", () => {
   it("Netto ist Brutto minus Steuern und Anteil des Beschäftigten", () => {
-    expect(externesNetto(ANGESTELLT)).toBe(2197_79);
+    expect(externesNetto(ANGESTELLT)).toBe(2247_03);
     expect(externeAbrechnungProbleme(ANGESTELLT)).toEqual([]);
   });
 
   it("Auszahlung, die nicht zum Netto passt, nennt beide Beträge und bucht nicht", () => {
-    const a = { ...ANGESTELLT, auszahlung: 1875_15 };
+    const a = { ...ANGESTELLT, auszahlung: 2000_00 };
     expect(externeAbrechnungProbleme(a)).toEqual([
-      "Brutto minus Steuern und Anteil des Beschäftigten zur Sozialversicherung ergibt 2.197,79 €, die Auszahlung ist 1.875,15 €. Abzüge oder Zuschläge nach dem Netto, etwa Sachbezüge, Vorschüsse oder ein Zuschuss zur Krankenversicherung, bucht Haben noch nicht.",
+      "Brutto minus Steuern und Anteil des Beschäftigten zur Sozialversicherung ergibt 2.247,03 €, die Auszahlung ist 2.000,00 €. Abzüge oder Zuschläge nach dem Netto, etwa Sachbezüge, Vorschüsse oder ein Zuschuss zur Krankenversicherung, bucht Haben noch nicht.",
     ]);
     expect(externeLohnBuchung(a, "SKR03", "gmbh").ok).toBe(false);
   });

@@ -69,11 +69,11 @@ const MINIJOB: EmployeeInput = {
 const OKTOBER = {
   monat: "2026-10",
   bezug: "laufend" as const,
-  brutto: 3163_40,
-  lohnsteuer: 349_25,
-  svArbeitnehmer: 616_36,
-  svArbeitgeber: 703_79,
-  auszahlung: 2197_79,
+  brutto: 3250_00,
+  lohnsteuer: 352_16,
+  svArbeitnehmer: 650_81,
+  svArbeitgeber: 690_40,
+  auszahlung: 2247_03,
 };
 
 const PDF = { bytes: new TextEncoder().encode("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"), filename: "Lohnabrechnung 10-2026.pdf" };
@@ -149,11 +149,11 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
     expect(entry).toMatchObject({ date: "2026-10-31", description: "Lohn Oktober 2026 · Max Beispiel (extern abgerechnet)", reverses_id: null });
     expect(entry!.locked_at).not.toBeNull();
     expect(entry!.lines).toEqual([
-      ["6020", 3163_40, 0, null],
-      ["6110", 703_79, 0, null],
-      ["3720", 0, 2197_79, null],
-      ["3730", 0, 349_25, null],
-      ["3740", 0, 1320_15, null],
+      ["6020", 3250_00, 0, null],
+      ["6110", 690_40, 0, null],
+      ["3720", 0, 2247_03, null],
+      ["3730", 0, 352_16, null],
+      ["3740", 0, 1341_21, null],
     ]);
     expect(await lohn.externeAbrechnungDatei(id)).toMatchObject({ filename: "Lohnabrechnung 10-2026.pdf", mimeType: "application/pdf" });
     expect(await sql`select action from audit_log where table_name = 'external_payslips' and row_id = ${id}`).toEqual([{ action: "INSERT" }]);
@@ -161,16 +161,16 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
     await bank.importStatement(
       actor,
       dkbCsv([
-        ["28.10.26", "Max Beispiel", "Gehalt 10/2026", "-2.197,79"],
-        ["10.11.26", "Finanzamt Bremen", "Lohnsteuer 10/2026", "-349,25"],
-        ["27.10.26", "Techniker Krankenkasse", "Beitragsnachweis 10/2026", "-1.320,15"],
+        ["28.10.26", "Max Beispiel", "Gehalt 10/2026", "-2.247,03"],
+        ["10.11.26", "Finanzamt Bremen", "Lohnsteuer 10/2026", "-352,16"],
+        ["27.10.26", "Techniker Krankenkasse", "Beitragsnachweis 10/2026", "-1.341,21"],
       ]),
       null,
     );
     const umsatz = async (amount: number) => (await sql`select id from bank_transactions where amount = ${amount}`)[0]!.id as string;
-    await bank.allocate(actor, { kind: "lohn", transactionId: await umsatz(-2197_79), amount: -2197_79 });
-    await bank.allocate(actor, { kind: "lohnsteuer", transactionId: await umsatz(-349_25), amount: -349_25 });
-    await bank.allocate(actor, { kind: "sozialversicherung", transactionId: await umsatz(-1320_15), amount: -1320_15 });
+    await bank.allocate(actor, { kind: "lohn", transactionId: await umsatz(-2247_03), amount: -2247_03 });
+    await bank.allocate(actor, { kind: "lohnsteuer", transactionId: await umsatz(-352_16), amount: -352_16 });
+    await bank.allocate(actor, { kind: "sozialversicherung", transactionId: await umsatz(-1341_21), amount: -1341_21 });
     const salden = await sql`select l.account, sum(l.debit - l.credit)::int as saldo from journal_lines l
       where l.account in ('3720', '3730', '3740') group by l.account order by l.account`;
     expect(salden).toEqual([
@@ -201,11 +201,11 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
       reverses_id: entry!.id,
     });
     expect(storno!.lines).toEqual([
-      ["1740", 2197_79, 0, null],
-      ["1742", 1320_15, 0, null],
-      ["1741", 349_25, 0, null],
-      ["4120", 0, 3163_40, null],
-      ["4130", 0, 703_79, null],
+      ["1740", 2247_03, 0, null],
+      ["1742", 1341_21, 0, null],
+      ["1741", 352_16, 0, null],
+      ["4120", 0, 3250_00, null],
+      ["4130", 0, 690_40, null],
     ]);
     await expect(lohn.storniereExterneAbrechnung(actor, { id }, "2026-11-04")).rejects.toThrow(/schon storniert/);
     expect((await lohn.externeAbrechnungen(employeeId))[0]).toMatchObject({ id, storno: { date: "2026-11-04", reason: "Falscher Monat" } });
@@ -238,7 +238,7 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
     expect(zeilen.find((z) => z.employee.id === employeeId)).toMatchObject({
       payslips: [],
       vorschau: null,
-      extern: [{ id, bezug: "laufend", brutto: 3163_40, auszahlung: 2197_79 }],
+      extern: [{ id, bezug: "laufend", brutto: 3250_00, auszahlung: 2247_03 }],
     });
     expect(zeilen.find((z) => z.employee.id === andere)?.payslips).toHaveLength(1);
 
@@ -263,8 +263,8 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
   it("lehnt ab: Beträge, die nicht zur Auszahlung passen, ein Monat vor dem Eintritt, ein abgeschlossenes Jahr", async () => {
     await firma("gmbh", "SKR03", "ist");
     const employeeId = await lohn.saveEmployee(actor, null, { ...ANGESTELLT, eintritt: "2026-10-15" });
-    await expect(lohn.bucheExterneAbrechnung(actor, { employeeId, ...OKTOBER, auszahlung: 1875_15 }, PDF)).rejects.toThrow(
-      /ergibt 2\.197,79.*die Auszahlung ist 1\.875,15/,
+    await expect(lohn.bucheExterneAbrechnung(actor, { employeeId, ...OKTOBER, auszahlung: 2000_00 }, PDF)).rejects.toThrow(
+      /ergibt 2\.247,03.*die Auszahlung ist 2\.000,00/,
     );
     await expect(lohn.bucheExterneAbrechnung(actor, { employeeId, ...OKTOBER, monat: "2026-09" }, PDF)).rejects.toThrow(/erst ab dem 15\.10\.2026/);
     await expect(
@@ -332,7 +332,7 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
     const einfuegen = (bezug: string, art: string) =>
       sql`insert into external_payslips (employee_id, year, month, bezug, art, brutto, lohnsteuer, soli, kirchensteuer, sv_arbeitnehmer,
           sv_arbeitgeber, pauschsteuer, auszahlung, sha256, filename, mime_type, size)
-        values (${employeeId}, 2026, 10, ${bezug}, ${art}, 316340, 34925, 0, 0, 61636, 70379, 0, 219779, 'x', 'x.pdf', 'application/pdf', 1)`;
+        values (${employeeId}, 2026, 10, ${bezug}, ${art}, 325000, 35216, 0, 0, 65081, 69040, 0, 224703, 'x', 'x.pdf', 'application/pdf', 1)`;
     await expect(einfuegen("Laufend", "beschaeftigt")).rejects.toThrow(/external_payslips_bezug/);
     await expect(einfuegen("sonstig", "angestellt")).rejects.toThrow(/external_payslips_art/);
   });
@@ -381,18 +381,18 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
       PDF,
     );
     const v = await lohn.lohnVorschau("2026-11-13", "2026-12-31");
-    expect(v.saldo).toBe(2197_79 + 1987_67);
-    expect(v.saldoLohnsteuer).toBe(349_25 + 1012_33);
-    expect(v.saldoSozialversicherung).toBe(616_36 + 703_79);
+    expect(v.saldo).toBe(2247_03 + 1987_67);
+    expect(v.saldoLohnsteuer).toBe(352_16 + 1012_33);
+    expect(v.saldoSozialversicherung).toBe(650_81 + 690_40);
     const oktober = v.anteile.filter((a) => a.jahr === 2026 && a.monat === 10);
     expect(oktober.map((a) => [a.herkunft, a.betrag, a.zahltag, a.lohnsteuer, a.sozialversicherung]).sort()).toEqual(
       [
         ["gebucht", 1987_67, "2026-10-31", 1012_33, 0],
-        ["gebucht", 2197_79, "2026-10-31", 349_25, 616_36 + 703_79],
+        ["gebucht", 2247_03, "2026-10-31", 352_16, 650_81 + 690_40],
       ].sort(),
     );
     expect(oktober.find((a) => a.betrag === 1987_67)?.einzugsstelle).toBeNull();
-    expect(oktober.find((a) => a.betrag === 2197_79)?.einzugsstelle).toMatchObject({ betriebsnummer: "15027365" });
+    expect(oktober.find((a) => a.betrag === 2247_03)?.einzugsstelle).toMatchObject({ betriebsnummer: "15027365" });
     expect(v.luecken.filter((l) => l.jahr === 2026 && l.monat === 10)).toEqual([]);
     // Ohne Monatsgehalt rechnet Haben nicht; der letzte extern gebuchte laufende Lohn steht fortgeschrieben im November
     expect(v.anteile.filter((a) => a.jahr === 2026 && a.monat === 11 && a.betrag === 1987_67)).toEqual([

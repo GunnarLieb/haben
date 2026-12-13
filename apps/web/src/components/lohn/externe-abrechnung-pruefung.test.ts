@@ -4,7 +4,7 @@ import { felderFuer, pruefeExterne, type ExterneEingabe } from "./externe-abrech
 const gut: ExterneEingabe = {
   monat: "2026-10",
   bezug: "laufend",
-  betraege: { brutto: "3.163,40", lohnsteuer: "349,25", svArbeitnehmer: "616,36", svArbeitgeber: "703,79", auszahlung: "2.197,79" },
+  betraege: { brutto: "3.250,00", lohnsteuer: "352,16", svArbeitnehmer: "650,81", svArbeitgeber: "690,40", auszahlung: "2.247,03" },
   notiz: " ",
   datei: true,
 };
@@ -21,14 +21,14 @@ describe("Prüfung „Externe Abrechnung buchen“ (#2159)", () => {
       bezug: "laufend",
       notiz: "",
       betraege: {
-        brutto: 3163_40,
-        lohnsteuer: 349_25,
+        brutto: 3250_00,
+        lohnsteuer: 352_16,
         soli: 0,
         kirchensteuer: 0,
-        svArbeitnehmer: 616_36,
-        svArbeitgeber: 703_79,
+        svArbeitnehmer: 650_81,
+        svArbeitgeber: 690_40,
         pauschsteuer: 0,
-        auszahlung: 2197_79,
+        auszahlung: 2247_03,
       },
     });
   });
@@ -55,8 +55,8 @@ describe("Prüfung „Externe Abrechnung buchen“ (#2159)", () => {
       lohnsteuer: "Trag den Betrag ein, etwa 1.234,56, oder lass das Feld leer.",
     });
     expect(fehlerVon("beschaeftigt", { ...gut, betraege: { ...gut.betraege, soli: "-1" } }).soli).toMatch(/von 0 bis 10\.000\.000,00/);
-    expect(fehlerVon("beschaeftigt", { ...gut, betraege: { ...gut.betraege, auszahlung: "1.875,15" } })).toEqual({
-      auszahlung: expect.stringMatching(/ergibt 2\.197,79\s€, die Auszahlung ist 1\.875,15\s€/),
+    expect(fehlerVon("beschaeftigt", { ...gut, betraege: { ...gut.betraege, auszahlung: "2.000,00" } })).toEqual({
+      auszahlung: expect.stringMatching(/ergibt 2\.247,03\s€, die Auszahlung ist 2\.000,00\s€/),
     });
   });
 

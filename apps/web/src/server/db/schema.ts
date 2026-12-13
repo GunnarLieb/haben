@@ -5771,6 +5771,13 @@ export const externalPayslips = pgTable(
     svArbeitgeber: bigint("sv_arbeitgeber", { mode: "number" }).$type<Cents>().notNull(),
     pauschsteuer: bigint("pauschsteuer", { mode: "number" }).$type<Cents>().notNull(),
     auszahlung: bigint("auszahlung", { mode: "number" }).$type<Cents>().notNull(),
+    /**
+     * Teile des Bruttos auf eigenen Konten (#3052): Sachbezug für die Überlassung eines Dienstwagens, als Erlös mit
+     * Umsatzsteuer gebucht und von der Auszahlung abgezogen, und steuerfreier Zuschuss zu den Fahrten zur Arbeit
+     * (§ 3 Nr. 15 EStG). 0 für Abrechnungen ohne.
+     */
+    sachbezugKfz: bigint("sachbezug_kfz", { mode: "number" }).$type<Cents>().notNull().default(0),
+    fahrtkostenzuschuss: bigint("fahrtkostenzuschuss", { mode: "number" }).$type<Cents>().notNull().default(0),
     /** Abrechnung oder Lohnjournal des Lohnbüros als Beleg (storage.ts) */
     sha256: text("sha256").notNull(),
     filename: text("filename").notNull(),
@@ -5795,6 +5802,10 @@ export const externalPayslips = pgTable(
     check(
       "external_payslips_betraege",
       sql`${t.brutto} > 0 and ${t.lohnsteuer} >= 0 and ${t.soli} >= 0 and ${t.kirchensteuer} >= 0 and ${t.svArbeitnehmer} >= 0 and ${t.svArbeitgeber} >= ${t.pauschsteuer} and ${t.pauschsteuer} >= 0 and ${t.auszahlung} >= 0`,
+    ),
+    check(
+      "external_payslips_sachbezug",
+      sql`${t.sachbezugKfz} >= 0 and ${t.fahrtkostenzuschuss} >= 0 and ${t.sachbezugKfz} + ${t.fahrtkostenzuschuss} <= ${t.brutto}`,
     ),
   ],
 );

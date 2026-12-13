@@ -1,4 +1,4 @@
-import { externeLohnBuchung, inCents, lohnStornoBuchung, monatsgrenzen, monatsname } from "@haben/core";
+import { externeLohnBuchung, inCents, lohnStornoBuchung, monatsgrenzen, monatsname, type TaxCode } from "@haben/core";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -7,6 +7,7 @@ import { MAX_DOCUMENT_SIZE } from "../../grenzen.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { loadFile, sha256Of, sniff, storeFile } from "../../storage.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
+import { kleinunternehmerHistory } from "../stammdaten/index.ts";
 import { type Employee, LohnError } from "./employees.ts";
 
 /*
@@ -17,6 +18,11 @@ import { type Employee, LohnError } from "./employees.ts";
  *
  * Je Mitarbeiter und Monat gibt es entweder eine Abrechnung von Haben oder externe (Trigger aus 0475). Beide Wege sperren
  * vorher den Mitarbeiter, damit zwei gleichzeitige Anfragen nicht beide durchkommen.
+ *
+ * Ein Sachbezug für den Dienstwagen ist zugleich ein Umsatz mit Umsatzsteuer (#3052). Er geht wie jede Buchung in die
+ * Voranmeldung des Monats; ist sie schon gesendet, zeigt der Abgleich im Journal die Abweichung, und eine berichtigte
+ * Anmeldung ist fällig. Abgelehnt wird das nicht: Auch Rechnungen und Gutschriften bucht Haben so, und eine Korrektur
+ * alter Monate soll möglich bleiben.
  */
 
 export type ExterneAbrechnung = typeof schema.externalPayslips.$inferSelect;
@@ -41,6 +47,8 @@ export const externeAbrechnungSchema = z.object({
   svArbeitnehmer: cents("Anteil des Beschäftigten").default(0),
   svArbeitgeber: cents("Aufwand des Arbeitgebers").default(0),
   pauschsteuer: cents("Pauschsteuer").default(0),
+  sachbezugKfz: cents("Sachbezug Dienstwagen").default(0),
+  fahrtkostenzuschuss: cents("Fahrtkostenzuschuss").default(0),
   auszahlung: cents("Auszahlung"),
   notiz: z.string().trim().max(500).default(""),
 });
@@ -119,7 +127,10 @@ export async function bucheExterneAbrechnung(actor: string, input: z.input<typeo
     const gesperrt = await monatGesperrt(tx, e, year, month, bezug);
     if (gesperrt) throw new LohnError(gesperrt);
     const books = await openBooks(tx);
-    const r = externeLohnBuchung({ art: e.art, ...betraege }, books.kontenrahmen, books.rechtsform);
+    const datum = monatsgrenzen(year, month).letzter;
+    // Als Kleinunternehmer ohne Umsatzsteuer auf den Sachbezug (§ 19 Abs. 1 UStG), nach dem Stand am Tag der Buchung
+    const kleinunternehmer = betraege.sachbezugKfz > 0 && (await kleinunternehmerHistory(tx))(datum);
+    const r = externeLohnBuchung({ art: e.art, ...betraege }, books.kontenrahmen, books.rechtsform, kleinunternehmer);
     if (!r.ok) throw new LohnError(r.meldung);
     // Unter der Sperre auf den Hash ablegen, damit ein gleichzeitiges Löschen derselben Datei sie nicht entfernt
     await lockFileUse(tx, sha256);
@@ -141,7 +152,7 @@ export async function bucheExterneAbrechnung(actor: string, input: z.input<typeo
       })
       .returning({ id: schema.externalPayslips.id });
     await post(tx, books, {
-      date: monatsgrenzen(year, month).letzter,
+      date: datum,
       description: `Lohn ${monatsname(year, month)}${bezugText(bezug)} · ${e.vorname} ${e.nachname} (extern abgerechnet)`,
       sourceType: "lohn",
       sourceId: row!.id,
@@ -176,8 +187,10 @@ export async function storniereExterneAbrechnung(actor: string, input: z.input<t
       sourceType: "lohn",
       sourceId: id,
       reversesId: entry.id,
-      // Lohnbuchungen haben keinen Steuerschlüssel (lohnBuchung)
-      lines: lohnStornoBuchung(lines.map((l) => ({ account: l.account, debit: l.debit, credit: l.credit, taxCode: null }))),
+      // Mit Steuerschlüssel und Bemessung, damit der Storno auch die Umsatzsteuer auf einen Sachbezug zurücknimmt (#3052)
+      lines: lohnStornoBuchung(
+        lines.map((l) => ({ account: l.account, debit: l.debit, credit: l.credit, taxCode: l.taxCode as TaxCode | null, basis: l.basis })),
+      ),
     });
   });
 }

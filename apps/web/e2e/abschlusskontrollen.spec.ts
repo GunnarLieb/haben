@@ -108,6 +108,8 @@ test("Externe Lohnmonate und der Vermerk „kein Lohn in Haben“ erscheinen als
   await buchen.getByLabel("Monat", { exact: true }).click();
   await page.getByRole("dialog", { name: "Monat wählen" }).getByRole("button", { name: monatsname }).click();
   await buchen.getByLabel("Brutto in Euro").fill("10.000,00");
+  // #3052: Dienstwagen, der Sachbezug ist Teil des Bruttos und geht von der Auszahlung ab
+  await buchen.getByLabel("Davon Sachbezug Dienstwagen in Euro").fill("500,00");
   await buchen.getByLabel("Lohnsteuer in Euro").fill("2.000,00");
   await buchen.getByLabel("Solidaritätszuschlag in Euro").fill("110,00");
   await buchen.getByLabel("Auszahlung in Euro").fill("7.900,00");
@@ -118,17 +120,19 @@ test("Externe Lohnmonate und der Vermerk „kein Lohn in Haben“ erscheinen als
   });
   // Passen die Beträge nicht zur Auszahlung, steht das an der Auszahlung
   await buchen.getByRole("button", { name: "Buchen", exact: true }).click();
-  await expect(buchen.getByText(/ergibt 7\.890,00\s€, die Auszahlung ist 7\.900,00\s€/)).toBeVisible();
-  await buchen.getByLabel("Auszahlung in Euro").fill("7.890,00");
+  await expect(buchen.getByText(/und Sachbezug Dienstwagen ergibt 7\.390,00\s€, die Auszahlung ist 7\.900,00\s€/)).toBeVisible();
+  await buchen.getByLabel("Auszahlung in Euro").fill("7.390,00");
   await buchen.getByRole("button", { name: "Buchen", exact: true }).click();
   const frage = page.getByRole("dialog", { name: "Externe Abrechnung buchen?" });
-  await expect(frage.locator("dt")).toContainText(["Person", "Monat", "Brutto", "Auszahlung"]);
-  await expect(frage).toContainText("7.890,00");
+  await expect(frage.locator("dt")).toContainText(["Person", "Monat", "Brutto", "Davon Sachbezug Dienstwagen", "Auszahlung"]);
+  await expect(frage).toContainText("7.390,00");
+  await expect(frage).toContainText("Der Sachbezug ist ein Umsatz");
   await frage.getByRole("button", { name: "Buchen", exact: true }).click();
   await expect(buchen).toHaveCount(0);
   const zeile = extern.getByRole("row", { name: new RegExp(monatsname) });
   await expect(zeile).toContainText("Gebucht");
   await expect(zeile).toContainText("10.000,00");
+  await expect(zeile).toContainText("davon Sachbezug 500,00");
   const datei = await page.request.get((await zeile.getByRole("link", { name: "Lohnjournal Kanzlei.pdf" }).getAttribute("href"))!);
   expect(datei.headers()["content-type"]).toBe("application/pdf");
   expect((await datei.body()).subarray(0, 5).toString("latin1")).toBe("%PDF-");
@@ -150,7 +154,8 @@ test("Externe Lohnmonate und der Vermerk „kein Lohn in Haben“ erscheinen als
   // Storno mit Rückfrage; die Abrechnung bleibt mit dem Vermerk stehen
   await gehe(page, `/lohn/mitarbeiter/${erikaId}`);
   await zeile.getByRole("button", { name: "Stornieren" }).click();
-  await faktenZeigen(page, "Person", "Monat", "Brutto", "Auszahlung");
+  await faktenZeigen(page, "Person", "Monat", "Brutto", "Davon Sachbezug Dienstwagen", "Auszahlung");
+  await expect(page.getByRole("dialog", { name: /stornieren\?/ })).toContainText("Umsatzsteuer auf den Sachbezug");
   await bestaetigen(page, "Stornieren");
   await expect(zeile).toContainText("Storniert");
   await expect(zeile.getByRole("button", { name: "Stornieren" })).toHaveCount(0);

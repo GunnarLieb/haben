@@ -29,12 +29,14 @@ describe("Prüfung „Externe Abrechnung buchen“ (#2159)", () => {
         svArbeitgeber: 690_40,
         pauschsteuer: 0,
         auszahlung: 2247_03,
+        sachbezugKfz: 0,
+        fahrtkostenzuschuss: 0,
       },
     });
   });
 
   it("Felder je Beschäftigungsart: ohne Sozialversicherung beim Geschäftsführer, Pauschsteuer nur im Minijob", () => {
-    expect(felderFuer("ggf")).toEqual(["brutto", "lohnsteuer", "soli", "kirchensteuer", "auszahlung"]);
+    expect(felderFuer("ggf")).toEqual(["brutto", "sachbezugKfz", "fahrtkostenzuschuss", "lohnsteuer", "soli", "kirchensteuer", "auszahlung"]);
     expect(felderFuer("minijob")).toContain("pauschsteuer");
     expect(felderFuer("beschaeftigt")).not.toContain("pauschsteuer");
     // Was die Art nicht hat, geht als 0 an den Server, auch wenn noch Text darin stand
@@ -63,5 +65,41 @@ describe("Prüfung „Externe Abrechnung buchen“ (#2159)", () => {
   it("Pauschsteuer nicht höher als der Aufwand des Arbeitgebers", () => {
     const minijob = { ...gut, betraege: { brutto: "556,00", svArbeitnehmer: "20,02", svArbeitgeber: "10,00", pauschsteuer: "11,12", auszahlung: "535,98" } };
     expect(fehlerVon("minijob", minijob)).toEqual({ pauschsteuer: "Die Pauschsteuer ist Teil des Aufwands des Arbeitgebers und kann nicht höher sein." });
+  });
+
+  describe("Sachbezug Dienstwagen und Fahrtkostenzuschuss (#3052)", () => {
+    const dienstwagen: ExterneEingabe = {
+      ...gut,
+      betraege: { ...gut.betraege, brutto: "3.599,00", sachbezugKfz: "300,00", fahrtkostenzuschuss: "49,00", auszahlung: "2.296,03" },
+    };
+
+    it("direkt unter dem Brutto, bei jeder Beschäftigungsart", () => {
+      for (const art of ["beschaeftigt", "ggf", "minijob"] as const)
+        expect(felderFuer(art).slice(0, 3)).toEqual(["brutto", "sachbezugKfz", "fahrtkostenzuschuss"]);
+    });
+
+    it("nimmt die Abrechnung an: Auszahlung ist Netto minus Sachbezug", () => {
+      const { fehler, werte } = pruefeExterne("beschaeftigt", dienstwagen);
+      expect(Object.values(fehler).every((f) => f === null)).toBe(true);
+      expect(werte.betraege).toMatchObject({ brutto: 3599_00, sachbezugKfz: 300_00, fahrtkostenzuschuss: 49_00, auszahlung: 2296_03 });
+    });
+
+    it("Auszahlung mit dem Sachbezug: die Meldung nennt ihn, an der Auszahlung", () => {
+      expect(fehlerVon("beschaeftigt", { ...dienstwagen, betraege: { ...dienstwagen.betraege, auszahlung: "2.596,03" } })).toEqual({
+        auszahlung: expect.stringMatching(/und Sachbezug Dienstwagen ergibt 2\.296,03\s€, die Auszahlung ist 2\.596,03\s€/),
+      });
+    });
+
+    it("Sachbezug und Zuschuss über dem Brutto oder Sachbezug über dem Netto: Meldung am Feld des Sachbezugs bzw. Zuschusses", () => {
+      expect(fehlerVon("beschaeftigt", { ...dienstwagen, betraege: { ...dienstwagen.betraege, sachbezugKfz: "3.551,00" } })).toEqual({
+        sachbezugKfz: "Sachbezug Dienstwagen und Fahrtkostenzuschuss sind Teil des Bruttos und können zusammen nicht höher sein.",
+      });
+      expect(fehlerVon("beschaeftigt", { ...gut, betraege: { ...gut.betraege, fahrtkostenzuschuss: "3.250,01" } })).toEqual({
+        fahrtkostenzuschuss: "Sachbezug Dienstwagen und Fahrtkostenzuschuss sind Teil des Bruttos und können zusammen nicht höher sein.",
+      });
+      expect(fehlerVon("ggf", { ...gut, betraege: { brutto: "1.000,00", sachbezugKfz: "900,00", lohnsteuer: "200,00", auszahlung: "0" } })).toEqual({
+        sachbezugKfz: "Der Sachbezug Dienstwagen ist höher als das Netto; eine solche Abrechnung bucht Haben nicht.",
+      });
+    });
   });
 });

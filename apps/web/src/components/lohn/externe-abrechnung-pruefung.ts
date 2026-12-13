@@ -1,4 +1,14 @@
-import { amountError, type Beschaeftigungsart, type Cents, externeAbrechnungProbleme, type ExternerBezug, formatDecimal, parseEuro } from "@haben/core";
+import {
+  amountError,
+  type Beschaeftigungsart,
+  type Cents,
+  externeAbrechnungProbleme,
+  type ExternerBezug,
+  formatDecimal,
+  parseEuro,
+  SACHBEZUG_UEBER_BRUTTO,
+  SACHBEZUG_UEBER_NETTO,
+} from "@haben/core";
 
 /*
  * Prüfung des Formulars „Externe Abrechnung buchen“ (#2159), mit denselben Grenzen wie externeAbrechnungSchema auf dem
@@ -6,10 +16,26 @@ import { amountError, type Beschaeftigungsart, type Cents, externeAbrechnungProb
  * (externeAbrechnungProbleme), damit die Meldung an der Auszahlung steht statt erst nach dem Absenden.
  */
 
-export type BetragsFeld = "brutto" | "lohnsteuer" | "soli" | "kirchensteuer" | "svArbeitnehmer" | "svArbeitgeber" | "pauschsteuer" | "auszahlung";
+export type BetragsFeld =
+  | "brutto"
+  | "sachbezugKfz"
+  | "fahrtkostenzuschuss"
+  | "lohnsteuer"
+  | "soli"
+  | "kirchensteuer"
+  | "svArbeitnehmer"
+  | "svArbeitgeber"
+  | "pauschsteuer"
+  | "auszahlung";
 
 export const BETRAGS_FELDER: Record<BetragsFeld, { label: string; hint?: string }> = {
-  brutto: { label: "Brutto" },
+  brutto: { label: "Brutto", hint: "Gesamtbrutto, mit Sachbezügen und steuerfreien Zuschüssen" },
+  // #3052: Teile des Bruttos auf eigenen Konten
+  sachbezugKfz: {
+    label: "Davon Sachbezug Dienstwagen",
+    hint: "Geldwerter Vorteil laut Abrechnung, etwa 1 % des Listenpreises; Haben bucht darauf Umsatzsteuer",
+  },
+  fahrtkostenzuschuss: { label: "Davon steuerfreier Fahrtkostenzuschuss", hint: "Etwa für ein Jobticket, § 3 Nr. 15 EStG" },
   lohnsteuer: { label: "Lohnsteuer" },
   soli: { label: "Solidaritätszuschlag" },
   kirchensteuer: { label: "Kirchensteuer" },
@@ -25,10 +51,23 @@ export const BETRAGS_FELDER: Record<BetragsFeld, { label: string; hint?: string 
 const HOECHSTBETRAG = 10_000_000_00;
 const PFLICHT: readonly BetragsFeld[] = ["brutto", "auszahlung"];
 
-/** Felder der Beschäftigungsart: ohne Sozialversicherung beim Gesellschafter-Geschäftsführer, Pauschsteuer nur im Minijob */
+/**
+ * Felder der Beschäftigungsart: ohne Sozialversicherung beim Gesellschafter-Geschäftsführer, Pauschsteuer nur im Minijob.
+ * Sachbezug und Zuschuss direkt unter dem Brutto, zu dem sie gehören.
+ */
 export function felderFuer(art: Beschaeftigungsart): BetragsFeld[] {
   const sv: BetragsFeld[] = art === "ggf" ? [] : ["svArbeitnehmer", "svArbeitgeber"];
-  return ["brutto", "lohnsteuer", "soli", "kirchensteuer", ...sv, ...(art === "minijob" ? (["pauschsteuer"] as const) : []), "auszahlung"];
+  return [
+    "brutto",
+    "sachbezugKfz",
+    "fahrtkostenzuschuss",
+    "lohnsteuer",
+    "soli",
+    "kirchensteuer",
+    ...sv,
+    ...(art === "minijob" ? (["pauschsteuer"] as const) : []),
+    "auszahlung",
+  ];
 }
 
 export interface ExterneEingabe {
@@ -75,10 +114,13 @@ export function pruefeExterne(art: Beschaeftigungsart, e: ExterneEingabe): { feh
   if (betraege.pauschsteuer > betraege.svArbeitgeber && feldFehler.pauschsteuer === null) {
     feldFehler.pauschsteuer = "Die Pauschsteuer ist Teil des Aufwands des Arbeitgebers und kann nicht höher sein.";
   }
+  // Was am Sachbezug oder Zuschuss liegt, steht an deren Feld; der Rest des Abgleichs an der Auszahlung
+  const amSachbezug = abgleich === SACHBEZUG_UEBER_BRUTTO || abgleich === SACHBEZUG_UEBER_NETTO;
+  if (amSachbezug) feldFehler[betraege.sachbezugKfz > 0 ? "sachbezugKfz" : "fahrtkostenzuschuss"] = abgleich;
   return {
     fehler: {
       ...feldFehler,
-      auszahlung: feldFehler.auszahlung ?? abgleich,
+      auszahlung: feldFehler.auszahlung ?? (amSachbezug ? null : abgleich),
       monat: e.monat === "" ? "Wähle den Monat der Abrechnung." : null,
       datei: e.datei ? null : "Wähle die Abrechnung als PDF oder Bild.",
     },

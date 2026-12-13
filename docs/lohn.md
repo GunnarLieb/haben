@@ -120,10 +120,10 @@ Eine festgeschriebene Abrechnung korrigierst du mit **Stornieren**. Haben
 Rechnet ein Lohnbüro, die Kanzlei oder ein anderes Lohnprogramm einen Monat ab, etwa einen Fall, den Haben nicht unterstützt, buchst du dessen Abrechnung auf der Seite der Person unter **Extern abgerechnet** mit **Externe Abrechnung buchen** ([#2159](https://github.com/Speicherstadt/haben/issues/2159)):
 
 1. Monat und Art wählen: **Laufender Lohn** oder **Sonstiger Bezug** (Tantieme, Weihnachtsgeld, Abfindung; geht auch nach dem Austritt).
-2. Die Beträge eintragen, wie sie auf der Abrechnung stehen: Brutto, Lohnsteuer, Soli, Kirchensteuer, den Anteil des Beschäftigten zur Sozialversicherung, den Aufwand des Arbeitgebers (Anteile und Umlagen wie im Beitragsnachweis, im Minijob mit Pauschsteuer) und die Auszahlung. Beim Gesellschafter-Geschäftsführer fehlen die Felder zur Sozialversicherung; die Pauschsteuer gibt es nur im Minijob.
+2. Die Beträge eintragen, wie sie auf der Abrechnung stehen: Gesamtbrutto, davon einen Sachbezug für den Dienstwagen und einen steuerfreien Fahrtkostenzuschuss ([Dienstwagen und Fahrtkostenzuschuss](#dienstwagen-und-fahrtkostenzuschuss)), Lohnsteuer, Soli, Kirchensteuer, den Anteil des Beschäftigten zur Sozialversicherung, den Aufwand des Arbeitgebers (Anteile und Umlagen wie im Beitragsnachweis, im Minijob mit Pauschsteuer) und die Auszahlung. Beim Gesellschafter-Geschäftsführer fehlen die Felder zur Sozialversicherung; die Pauschsteuer gibt es nur im Minijob.
 3. Die Abrechnung als PDF oder Bild anhängen. Sie ist der Beleg der Buchung und lässt sich in der Liste öffnen.
 
-Haben rechnet nichts nach. Es prüft nur, dass Brutto minus Steuern und Anteil des Beschäftigten die Auszahlung ergibt. Abzüge oder Zuschläge nach dem Netto, etwa ein Sachbezug für den Dienstwagen, ein Vorschuss oder ein Zuschuss zur Krankenversicherung, bucht Haben noch nicht; eine solche Abrechnung lehnt es ab ([#2293](https://github.com/Speicherstadt/haben/issues/2293)).
+Haben rechnet nichts nach. Es prüft nur, dass Brutto minus Steuern, Anteil des Beschäftigten und Sachbezug für den Dienstwagen die Auszahlung ergibt. Andere Abzüge oder Zuschläge nach dem Netto, etwa ein Vorschuss oder ein Zuschuss zur Krankenversicherung, bucht Haben noch nicht; eine solche Abrechnung lehnt es ab ([#2293](https://github.com/Speicherstadt/haben/issues/2293)).
 
 Gebucht wird wie eine eigene Abrechnung ([Buchung](#buchung)) auf den letzten Tag des Monats, im Buchungstext mit „(extern abgerechnet)“. Die Zahlungen ordnest du danach im Bankabgleich zu. Ein sonstiger Bezug geht auf dasselbe Lohnkonto wie der laufende Lohn.
 
@@ -132,6 +132,20 @@ Gebucht wird wie eine eigene Abrechnung ([Buchung](#buchung)) auf den letzten Ta
 - **Abgeschlossenes Jahr:** Dort bucht Haben nichts mehr, auch keine externe Abrechnung.
 - **Nur gebucht:** Für extern gebuchte Monate führt Haben kein Lohnkonto, gibt keine Lohnsteuer-Anmeldung ab und erstellt weder Meldungen noch Lohnsteuerbescheinigung; das macht das Lohnbüro.
 - **Liquiditätsvorschau:** Eine gebuchte externe Abrechnung zählt dort wie eine gebuchte eigene, mit dem Monatsende als Zahltag ([Löhne, Lohnsteuer und Beiträge](liquiditaet.md#löhne-lohnsteuer-und-beiträge)).
+
+### Dienstwagen und Fahrtkostenzuschuss
+
+Zwei Teile des Bruttos trägst du eigens ein, weil sie auf eigene Konten gehen ([#3052](https://github.com/Speicherstadt/haben/issues/3052)):
+
+- **Davon Sachbezug Dienstwagen:** der geldwerte Vorteil aus der Überlassung eines Fahrzeugs, wie ihn die Abrechnung ausweist, etwa 1 % des Listenpreises und 0,03 % je Entfernungskilometer. Er ist Teil des Bruttos, wird aber nicht ausgezahlt; die Auszahlung ist das Netto minus Sachbezug.
+- **Davon steuerfreier Fahrtkostenzuschuss:** ein Zuschuss zu einem Jobticket oder den Fahrten zur Arbeit nach § 3 Nr. 15 EStG, der mit dem Lohn ausgezahlt wird.
+
+Die Überlassung des Fahrzeugs an Beschäftigte ist zugleich eine Leistung gegen deren Arbeit, also ein Umsatz. Haben bucht den Sachbezug deshalb als Personalaufwand und als Erlös mit Umsatzsteuer. Die Steuer rechnet es aus dem Sachbezug heraus: Die lohnsteuerlichen Werte gelten als Bruttowerte, ohne Abschlag für Kosten ohne Vorsteuer (Abschnitt 15.23 Abs. 11 UStAE). Bei 507,50 € sind das 426,47 € Erlös und 81,03 € Umsatzsteuer. Als Kleinunternehmer bucht Haben den Erlös ohne Umsatzsteuer. Den Zuschuss bucht es als eigenen Personalaufwand. Die Konten stehen unter [Buchungssätze](buchhaltung-buchungssaetze.md#lohnabrechnung).
+
+- **Voranmeldung:** Der Sachbezug zählt in Kz 81 des abgerechneten Monats, bei Ist- wie bei Soll-Versteuerung, weil keine Zahlung folgt. Ist die Voranmeldung des Monats schon gesendet, zeigt der [Abgleich im Journal](buchhaltung.md#abgleich-im-journal) sie als abweichend; dann ist eine [berichtigte Anmeldung](umsatzsteuer.md#berichtigte-anmeldung) fällig. Das gilt auch für einen Storno, der die Steuer zurücknimmt.
+- **EÜR:** Der Sachbezug ist eine Ausgabe für Personal und zugleich eine umsatzsteuerpflichtige Einnahme mit Umsatzsteuer; mit der gezahlten Umsatzsteuer gleicht sich das aus.
+- **Lohnsteuer und Sozialversicherung** auf den Sachbezug rechnet das Lohnbüro; Haben übernimmt sie mit den übrigen Beträgen.
+- **Nicht im Anlagenverzeichnis:** Die Privatnutzung im [Anlagenverzeichnis](anlagen.md) ist die des Unternehmers. In GmbH und UG gibt es sie dort nicht; der Wagen des Gesellschafter-Geschäftsführers ist ein Sachbezug in dessen Abrechnung.
 
 ## Buchung
 
@@ -145,7 +159,7 @@ Beim Festschreiben bucht Haben den Aufwand des Monats an die Verbindlichkeiten g
 
 Die Zuordnung bucht die Verbindlichkeit an Bank. Das geht erst, wenn es eine festgeschriebene oder eine [extern gebuchte](#extern-abgerechnet) Abrechnung gibt, und höchstens über den Betrag, der auf dem Konto noch offen ist. Was offen ist und an den nächsten Zahltagen kommt, zeigt die [Liquiditätsvorschau](liquiditaet.md#liquiditätsvorschau).
 
-**Nebenbuch:** Die Lohnkonten (Aufwand und Verbindlichkeiten) bebucht nur die Lohnabrechnung; eine [manuelle Buchung](buchhaltung.md#manuelle-und-freie-buchungen) darauf lehnt Haben ab. Ausnahme ist die Eröffnung: Offene Lohnverbindlichkeiten aus der bisherigen Buchhaltung, etwa die Lohnsteuer für Dezember, übernimmst du dort und bezahlst sie im neuen Jahr über die Bank.
+**Nebenbuch:** Die Lohnkonten (Aufwand und Verbindlichkeiten) bebucht nur die Lohnabrechnung; eine [manuelle Buchung](buchhaltung.md#manuelle-und-freie-buchungen) darauf lehnt Haben ab. Die Konten für Sachbezug und Fahrtkostenzuschuss bleiben frei bebuchbar, etwa für einen Gutschein an Beschäftigte. Ausnahme ist die Eröffnung: Offene Lohnverbindlichkeiten aus der bisherigen Buchhaltung, etwa die Lohnsteuer für Dezember, übernimmst du dort und bezahlst sie im neuen Jahr über die Bank.
 
 **Einzelunternehmen:** Die [EÜR](auswertungen.md) zählt den Lohn bei Zahlung, nicht bei der Abrechnung.
 
@@ -374,6 +388,8 @@ Den Namen des Finanzamts, an das die Lohnsteuer abgeführt wird, trägst du in d
     - DATEV-Kontenrahmen 2026 SKR 03 (Art.-Nr. 11174) und SKR 04 (Art.-Nr. 11175), siehe [Plan](lohn-plan.md#quellen)
     - Datenart LStA: Schemas `LStA-2026.xsd` und `LStA-2027.xsd`, Jahresdokumentationen LStA_2026 und LStA_2027 und Beispiel `lsta_2026_ok.xml` in der Dokumentation zu ERiC 45.1.5.0 (`Datenarten/ElsterAnmeldung/LStA`); Muster der Lohnsteuer-Anmeldung 2026, BMF-Schreiben vom 14. August 2025
     - § 38 und § 38a EStG: <https://www.gesetze-im-internet.de/estg/__38.html>, <https://www.gesetze-im-internet.de/estg/__38a.html>
+    - § 3 Nr. 15 EStG (Zuschüsse zu Fahrten zur Arbeit): <https://www.gesetze-im-internet.de/estg/__3.html>; § 8 Abs. 2 EStG (Sachbezug Kraftfahrzeug): <https://www.gesetze-im-internet.de/estg/__8.html>
+    - Sachbezug Dienstwagen in der Umsatzsteuer: Abschnitt 15.23 Abs. 11 UStAE (lohnsteuerliche Werte als Bruttowerte, kein Abschlag von 20 %); § 1 Abs. 1 Nr. 1 und § 10 Abs. 2 Satz 2 UStG: <https://www.gesetze-im-internet.de/ustg_1980/__1.html>, <https://www.gesetze-im-internet.de/ustg_1980/__10.html>
     - § 11 Abs. 2 EStG: <https://www.gesetze-im-internet.de/estg/__11.html>; § 40a Abs. 6 EStG: <https://www.gesetze-im-internet.de/estg/__40a.html>; § 41a EStG: <https://www.gesetze-im-internet.de/estg/__41a.html>
     - § 108 GewO: <https://www.gesetze-im-internet.de/gewo/__108.html>
     - Entgeltbescheinigungsverordnung §§ 1 und 2: <https://www.gesetze-im-internet.de/entgbv/__1.html>, <https://www.gesetze-im-internet.de/entgbv/__2.html>

@@ -17,7 +17,8 @@ import { BETRAGS_FELDER, type BetragsFeld, type ExterneEingabe, felderFuer, prue
 
 /*
  * Extern abgerechnet (#2159): Abrechnungen des Lohnbüros zu einem Mitarbeiter, buchen mit der Abrechnung als Beleg und
- * stornieren. Haben rechnet hier nichts; die Beträge kommen so, wie das Lohnbüro sie ausweist.
+ * stornieren. Haben rechnet hier nichts; die Beträge kommen so, wie das Lohnbüro sie ausweist. Sachbezug Dienstwagen und
+ * steuerfreier Fahrtkostenzuschuss (#3052) sind Teile des Bruttos; der Sachbezug geht mit Umsatzsteuer in die Voranmeldung.
  */
 
 type Mitarbeiter = NonNullable<Awaited<ReturnType<typeof getMitarbeiter>>>;
@@ -25,12 +26,31 @@ type Extern = Mitarbeiter["extern"][number];
 
 const BEZUG: Record<ExternerBezug, string> = { laufend: "Laufender Lohn", sonstig: "Sonstiger Bezug" };
 
-const fakten = (name: string, monat: string, bezug: ExternerBezug, brutto: number, auszahlung: number) => [
+interface Betraege {
+  brutto: number;
+  sachbezugKfz: number;
+  fahrtkostenzuschuss: number;
+  auszahlung: number;
+}
+
+const fakten = (name: string, monat: string, bezug: ExternerBezug, b: Betraege) => [
   { label: "Person", value: name },
   { label: "Monat", value: `${monat}, ${BEZUG[bezug]}` },
-  { label: "Brutto", value: formatEuro(brutto) },
-  { label: "Auszahlung", value: formatEuro(auszahlung), strong: true },
+  { label: "Brutto", value: formatEuro(b.brutto) },
+  ...(b.sachbezugKfz > 0 ? [{ label: "Davon Sachbezug Dienstwagen", value: formatEuro(b.sachbezugKfz) }] : []),
+  ...(b.fahrtkostenzuschuss > 0 ? [{ label: "Davon Fahrtkostenzuschuss", value: formatEuro(b.fahrtkostenzuschuss) }] : []),
+  { label: "Auszahlung", value: formatEuro(b.auszahlung), strong: true },
 ];
+
+/** Teile des Bruttos unter dem Betrag in der Tabelle */
+function davon(x: Betraege): string {
+  return [
+    x.sachbezugKfz > 0 ? `davon Sachbezug ${formatEuro(x.sachbezugKfz)}` : null,
+    x.fahrtkostenzuschuss > 0 ? `davon Zuschuss ${formatEuro(x.fahrtkostenzuschuss)}` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
 
 function Zeile({ x, name }: { x: Extern; name: string }) {
   const router = useRouter();
@@ -46,6 +66,7 @@ function Zeile({ x, name }: { x: Extern; name: string }) {
       <td data-label="Art">{BEZUG[x.bezug]}</td>
       <td className="num" data-label="Brutto">
         {formatEuro(x.brutto)}
+        {davon(x) && <div className="small muted">{davon(x)}</div>}
       </td>
       <td className="num" data-label="Auszahlung">
         {formatEuro(x.auszahlung)}
@@ -75,7 +96,7 @@ function Zeile({ x, name }: { x: Extern; name: string }) {
         <ConfirmDialog
           open={fragen}
           title={`Externe Abrechnung ${monat} stornieren?`}
-          facts={fakten(name, monat, x.bezug, x.brutto, x.auszahlung)}
+          facts={fakten(name, monat, x.bezug, x)}
           confirmLabel="Stornieren"
           danger
           onConfirm={() =>
@@ -87,6 +108,7 @@ function Zeile({ x, name }: { x: Extern; name: string }) {
           onClose={() => setFragen(false)}
         >
           <p>Haben bucht am selben Tag gegen; die Abrechnung bleibt mit dem Vermerk „Storniert“ stehen. Danach lässt sich der Monat neu buchen.</p>
+          {x.sachbezugKfz > 0 && <p>Mit der Buchung geht auch die Umsatzsteuer auf den Sachbezug aus der Voranmeldung für {monat}.</p>}
         </ConfirmDialog>
       </td>
     </tr>
@@ -105,6 +127,7 @@ function Buchen({ m, onDone }: { m: { id: string; name: string; art: Beschaeftig
   const { fehler, werte } = pruefeExterne(m.art, e);
   const { form, error, check } = useSubmitCheck(fehler);
   const betrag = (f: BetragsFeld, text: string) => setE({ ...e, betraege: { ...e.betraege, [f]: text } });
+  const monat = e.monat ? monatsname(Number(e.monat.slice(0, 4)), Number(e.monat.slice(5))) : "";
 
   function absenden(event: FormEvent) {
     event.preventDefault();
@@ -188,18 +211,18 @@ function Buchen({ m, onDone }: { m: { id: string; name: string; art: Beschaeftig
       <ConfirmDialog
         open={fragen}
         title="Externe Abrechnung buchen?"
-        facts={fakten(
-          m.name,
-          e.monat ? monatsname(Number(e.monat.slice(0, 4)), Number(e.monat.slice(5))) : "",
-          e.bezug,
-          werte.betraege.brutto,
-          werte.betraege.auszahlung,
-        )}
+        facts={fakten(m.name, monat, e.bezug, werte.betraege)}
         confirmLabel="Buchen"
         onConfirm={bestaetigt}
         onClose={() => setFragen(false)}
       >
         <p>Gebucht ist die Abrechnung unveränderbar; korrigieren geht dann nur mit Storno. In diesem Monat rechnet Haben für {m.name} nicht selbst ab.</p>
+        {werte.betraege.sachbezugKfz > 0 && (
+          <p>
+            Der Sachbezug ist ein Umsatz: Haben bucht ihn mit Umsatzsteuer, als Kleinunternehmer ohne, in die Voranmeldung für {monat}. Ist sie schon gesendet,
+            zeigt der Abgleich im Journal die Abweichung; dann ist eine berichtigte Anmeldung fällig.
+          </p>
+        )}
       </ConfirmDialog>
     </form>
   );

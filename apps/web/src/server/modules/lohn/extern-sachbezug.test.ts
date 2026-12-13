@@ -99,7 +99,9 @@ describe.skipIf(!testDatabaseUrl)("Sachbezug in der externen Abrechnung (Postgre
 
   async function firma(rechtsform: "gmbh" | "einzelunternehmen", kontenrahmen: "SKR03" | "SKR04", versteuerung: "ist" | "soll", kleinunternehmer = false) {
     // Mit dem Audit-Log: Den Kleinunternehmer im Verlauf liest Haben aus dem Protokoll der Firmendaten
-    await leeren(sql)`truncate allocations, bank_transactions, bank_imports, bank_accounts, journal_lines, journal_entries, year_closings,
+    await leeren(
+      sql,
+    )`truncate vat_return_submissions, vat_returns, allocations, bank_transactions, bank_imports, bank_accounts, journal_lines, journal_entries, year_closings,
       external_payslip_cancellations, external_payslips, payslip_cancellations, payslips, payroll_runs, employees, company, audit_log, audit_chain cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform, kleinunternehmer)
       values (1, 'Nordlicht Software', 'Hafenallee 3', '28217', 'Bremen', 'rechnung@example.com', '60/145/12345', 'HB',
@@ -163,6 +165,22 @@ describe.skipIf(!testDatabaseUrl)("Sachbezug in der externen Abrechnung (Postgre
       expect((await auswertungen.gesamtumsatzForYear(2026)).included).toBe(0);
     },
   );
+
+  it("gemeldeter Monat: Haben bucht trotzdem, der Abgleich im Journal zeigt die gesendete Voranmeldung als abweichend", async () => {
+    await firma("gmbh", "SKR03", "soll");
+    const gesendet = { ...november, ...(await vat.computedValues(november)), status: "sent", source: "berechnet", sent_at: new Date().toISOString() };
+    await sql`insert into vat_returns ${sql(gesendet as never)}`;
+    const employeeId = await lohn.saveEmployee(actor, null, GGF);
+    await lohn.bucheExterneAbrechnung(actor, { employeeId, ...DIENSTWAGEN }, PDF);
+    const abweichend = auswertungen
+      .abweichungen((await auswertungen.abgleichJahr(2026, "2026-12-31")).zeilen)
+      .filter((z) => z.posten.startsWith("Gesendete Voranmeldung"));
+    expect(abweichend).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ zeitraum: "2026-11", posten: "Gesendete Voranmeldung, Kz 81", journal: 426_00, quelle: 0, gegen: "gesendet" }),
+      ]),
+    );
+  });
 
   it("Einzelunternehmen, SKR03, Ist: Sachbezug und Jobticket; die EÜR zeigt Personalaufwand und steuerpflichtige Einnahme", async () => {
     await firma("einzelunternehmen", "SKR03", "ist");

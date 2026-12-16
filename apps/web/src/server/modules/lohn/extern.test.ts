@@ -291,7 +291,7 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
     const employeeId = await lohn.saveEmployee(actor, null, { ...GGF, steuerklasse: 6, austritt: "2026-06-30" });
     const tantieme = { employeeId, monat: "2026-12", brutto: 20000_00, lohnsteuer: 7514_00, soli: 413_27, auszahlung: 12072_73 };
     await expect(lohn.bucheExterneAbrechnung(actor, { ...tantieme, bezug: "laufend" }, PDF)).rejects.toThrow(/nicht mehr beschäftigt/);
-    const id = await lohn.bucheExterneAbrechnung(actor, { ...tantieme, bezug: "sonstig", notiz: "Tantieme 2025" }, PDF);
+    const id = await lohn.bucheExterneAbrechnung(actor, { ...tantieme, bezug: "sonstig", notiz: "Tantieme" }, PDF);
     const [entry] = await buchungen(id);
     expect(entry).toMatchObject({ date: "2026-12-31", description: "Lohn Dezember 2026, sonstiger Bezug · Erika Muster (extern abgerechnet)" });
     expect(entry!.lines).toEqual([
@@ -347,6 +347,59 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
     await expect(einfuegen("sonstig", "angestellt")).rejects.toThrow(/external_payslips_art/);
   });
 
+  it("nimmt nur aktive externe Lohnsteuer in die Turnusgrundlage des Folgejahres auf", async () => {
+    await firma("gmbh", "SKR04", "soll");
+    const employeeId = await lohn.saveEmployee(actor, null, { ...GGF, steuerklasse: 6, monatsgehalt: 0 });
+    const id = await lohn.bucheExterneAbrechnung(
+      actor,
+      { employeeId, monat: "2026-01", bezug: "sonstig", brutto: 20000_00, lohnsteuer: 7514_00, auszahlung: 12486_00 },
+      PDF,
+    );
+    expect((await lohn.turnusDesJahres(2027)).vorschlag?.turnus).toBe("monatlich");
+    await lohn.storniereExterneAbrechnung(actor, { id }, "2026-02-02");
+    expect((await lohn.turnusDesJahres(2027)).vorschlag?.turnus).toBe("jaehrlich");
+  });
+
+  it("lässt einen extern abgerechneten Minijob im betreffenden Monat aus der Ausfüllliste heraus, bis zum Storno", async () => {
+    await firma("gmbh", "SKR04", "soll");
+    const employeeId = await lohn.saveEmployee(actor, null, { ...MINIJOB, eintritt: "2026-10-01" });
+    const id = await lohn.bucheExterneAbrechnung(
+      actor,
+      { employeeId, monat: "2026-10", bezug: "laufend", brutto: 500_00, lohnsteuer: 0, auszahlung: 500_00 },
+      PDF,
+    );
+    const sv = await import("../sv-meldungen/index.ts");
+    expect(await sv.ausfuellliste(2026, 10, "2026-10-31")).toMatchObject({ beitragsnachweise: [], meldungen: [] });
+    expect((await sv.ausfuellliste(2026, 11, "2026-11-30")).beitragsnachweise).toHaveLength(1);
+    await lohn.storniereExterneAbrechnung(actor, { id }, "2026-11-02");
+    const wieder = await sv.ausfuellliste(2026, 10, "2026-10-31");
+    expect(wieder.beitragsnachweise).toHaveLength(1);
+    expect(wieder.meldungen.length).toBeGreaterThan(0);
+  });
+
+  it("ordnet den extern gebuchten Minijob nach einem Wechsel noch der Minijob-Zentrale zu", async () => {
+    await firma("gmbh", "SKR04", "soll");
+    const employeeId = await lohn.saveEmployee(actor, null, MINIJOB);
+    await lohn.bucheExterneAbrechnung(
+      actor,
+      { employeeId, monat: "2026-10", bezug: "laufend", brutto: 500_00, lohnsteuer: 0, svArbeitgeber: 150_00, auszahlung: 500_00 },
+      PDF,
+    );
+    await lohn.saveEmployee(actor, employeeId, GGF);
+    const v = await lohn.lohnVorschau("2026-11-01", "2026-11-30");
+    expect(v.anteile.find((a) => a.monat === 10)?.einzugsstelle).toMatchObject({ art: "minijob-zentrale" });
+  });
+
+  it("lässt bei einem Storno nach Jahresabschluss die externe Abrechnung und ihre Buchung unberührt", async () => {
+    await firma("gmbh", "SKR04", "soll");
+    const employeeId = await lohn.saveEmployee(actor, null, ANGESTELLT);
+    const id = await lohn.bucheExterneAbrechnung(actor, { employeeId, ...OKTOBER }, PDF);
+    await sql`insert into year_closings (year) values (2026)`;
+    await expect(lohn.storniereExterneAbrechnung(actor, { id }, "2027-01-15")).rejects.toThrow(/abgeschlossen/);
+    expect((await lohn.externeAbrechnungen(employeeId))[0]?.storno).toBeNull();
+    expect(await buchungen(id)).toHaveLength(1);
+  });
+
   it("Monat abrechnen und Monatsübersicht: neben einem extern gebuchten sonstigen Bezug fehlt der laufende Lohn, still übergangen wird er nicht", async () => {
     await firma("gmbh", "SKR04", "soll");
     const employeeId = await lohn.saveEmployee(actor, null, { ...GGF, vorname: "Max", nachname: "Beispiel" });
@@ -358,9 +411,7 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
         bezug: "sonstig",
         brutto: 1000_00,
         lohnsteuer: 200_00,
-        svArbeitnehmer: 200_00,
-        svArbeitgeber: 200_00,
-        auszahlung: 600_00,
+        auszahlung: 800_00,
       },
       PDF,
     );
@@ -369,7 +420,11 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
     const zeile = (await lohn.monatsuebersicht(2026, 10)).zeilen.find((z) => z.employee.id === employeeId)!;
     expect(zeile.laufendFehlt).toMatch(/ebenfalls extern buchen/);
     // Mit dem laufenden Lohn des Lohnbüros ist der Monat vollständig
-    await lohn.bucheExterneAbrechnung(actor, { employeeId, ...OKTOBER }, PDF);
+    await lohn.bucheExterneAbrechnung(
+      actor,
+      { employeeId, monat: "2026-10", bezug: "laufend", brutto: 6000_00, lohnsteuer: 1500_00, auszahlung: 4500_00 },
+      PDF,
+    );
     expect(await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-28" })).toEqual({ angelegt: 0, fehler: [] });
     expect((await lohn.monatsuebersicht(2026, 10)).zeilen.find((z) => z.employee.id === employeeId)!.laufendFehlt).toBeNull();
   });

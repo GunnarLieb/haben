@@ -286,6 +286,21 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss mit Lohn und Eröffnung (Post
       expect(await abschluss.closeYear(actor, 2026, "2027-01-10")).toMatchObject({ intact: true });
     });
 
+    it("erwartet bei einer jährlichen Tantieme ohne Monatsgehalt keinen laufenden Lohn (#2159)", async () => {
+      await sql`update employees set steuerklasse = 6, monatsgehalt = 0, austritt = null`;
+      await lohn.bucheExterneAbrechnung(
+        actor,
+        { employeeId, monat: "2026-12", bezug: "sonstig", brutto: 5000_00, lohnsteuer: 1500_00, auszahlung: 3500_00, notiz: "Tantieme" },
+        { bytes: new TextEncoder().encode("%PDF-1.4\n%%EOF\n"), filename: "Tantieme.pdf" },
+      );
+      expect((await abschluss.jahresabschluss(2026, "2027-01-10")).issues).toEqual([
+        { tone: "hinweis", text: "Max Beispiel: Lohn 2026 für Monat 12 extern abgerechnet und gebucht." },
+      ]);
+      expect((await lohn.monatsuebersicht(2026, 12)).zeilen[0]?.laufendFehlt).toBeNull();
+      expect(await lohn.abrechnen(actor, { year: 2026, month: 12, zahltag: "2026-12-28" })).toEqual({ angelegt: 0, fehler: [] });
+      expect(await abschluss.closeYear(actor, 2026, "2027-01-10")).toMatchObject({ intact: true });
+    });
+
     it("ein extern gebuchter sonstiger Bezug allein erledigt den Beschäftigungsmonat nicht; nach dem Austritt oder mit Vermerk schon", async () => {
       await sql`update employees set eintritt = '2026-11-01', austritt = null`;
       await fest(11);
@@ -302,10 +317,19 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss mit Lohn und Eröffnung (Post
         },
       ]);
       await expect(abschluss.closeYear(actor, 2026, "2027-01-10")).rejects.toThrow(/Lohn 2026 für Monat 12: extern ist nur ein sonstiger Bezug/);
-      await lohn.saveLohnVermerke(actor, employeeId, [{ von: "2026-12", bis: null, grund: "ruhend" }]);
-      expect((await abschluss.jahresabschluss(2026, "2027-01-10")).issues).toEqual([
-        { tone: "hinweis", text: "Max Beispiel: Lohn 2026 für Monat 12 laut Vermerk ruhend, ohne Lohn (ab Dezember 2026)." },
-      ]);
+      for (const grund of ["extern", "ruhend"] as const) {
+        await lohn.saveLohnVermerke(actor, employeeId, [{ von: "2026-12", bis: null, grund }]);
+        expect((await abschluss.jahresabschluss(2026, "2027-01-10")).issues).toEqual([
+          {
+            tone: "hinweis",
+            text:
+              "Max Beispiel: Lohn 2026 für Monat 12, sonstiger Bezug extern gebucht. Für den laufenden Lohn gilt der Vermerk „" +
+              (grund === "extern" ? "extern abgerechnet" : "ruhend") +
+              "“.",
+          },
+        ]);
+        expect((await lohn.monatsuebersicht(2026, 12)).zeilen[0]?.laufendFehlt).toBeNull();
+      }
       await lohn.saveLohnVermerke(actor, employeeId, []);
       await sql`update employees set austritt = '2026-11-30'`;
       expect((await abschluss.jahresabschluss(2026, "2027-01-10")).issues).toEqual([

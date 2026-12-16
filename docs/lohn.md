@@ -25,7 +25,7 @@ Unter **Personal › Lohn** legst du Mitarbeiter an, rechnest jeden Monat ab und
 | A | Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht | Lohnsteuer, Soli und Kirchensteuer ohne Renten- und Arbeitslosenversicherung; freiwillig gesetzlich oder privat versichert, ohne Zuschuss des Arbeitgebers |
 | B | Minijob im gewerblichen Bereich mit Pauschsteuer | Der Arbeitgeber zahlt Pauschalen zur Kranken- und Rentenversicherung, 2 % Pauschsteuer und die Umlagen einschließlich Insolvenzgeldumlage. Ohne Befreiung gehen 3,6 % für die Rentenversicherung vom Lohn ab, bei weniger als 175 € kann der [Mindestbeitrag](https://www.minijob-zentrale.de/DE/die-minijobs/rentenversicherungspflicht/detailseite.html) den Eigenanteil erhöhen. Haben rundet wie der Minijob-Rechner der Minijob-Zentrale. |
 
-**Sozialversicherungspflichtig Beschäftigte** lässt du von einem Lohnbüro oder mit einem systemgeprüften Programm abrechnen. Für bereits angelegte Personen kannst du den Zeitraum unter [Kein Lohn in Haben](#kein-lohn-in-haben) vermerken. Der Vermerk allein bucht keinen Lohn.
+**Sozialversicherungspflichtig Beschäftigte** lässt du von einem Lohnbüro oder mit einem systemgeprüften Programm abrechnen. Die [Abrechnung des Lohnbüros](#extern-abgerechnet) kannst du auch bei bereits angelegten Personen buchen. Ein Vermerk unter [Kein Lohn in Haben](#kein-lohn-in-haben) allein bucht keinen Lohn.
 
 Hast du solche Beschäftigten früher in Haben abgerechnet, bleiben ihre Stammdaten, PDFs, Lohnkonten, Steueranmeldungen, Bescheinigungen und Buchungen erhalten. Eine festgeschriebene Abrechnung kannst du noch nachbuchen, wenn die Buchung fehlt. Stornieren kannst du sie nicht mehr. Auch alte Entwürfe bleiben lesbar. Du kannst sie weder neu berechnen noch festschreiben oder löschen. Sie zählen im Jahresabschluss nicht als offene Abrechnungen.
 
@@ -48,7 +48,9 @@ Gerechnet wird mit den Werten eines Jahres: dem Programmablaufplan des BMF für 
 **Mitarbeiter anlegen** fragt ab, was Abrechnung, Entgeltbescheinigung und Lohnkonto brauchen:
 
 - **Person:** Name, Anschrift, Geburtsdatum, IBAN für die Auszahlung.
-- **Beschäftigung:** Art (Stufe A oder B), Monatsgehalt brutto, Eintritt und Austritt. Ohne Monatsgehalt rechnet Haben die Person nicht selbst; das passt für jemanden, den nur ein Lohnbüro abrechnet ([Extern abgerechnet](#extern-abgerechnet)).
+- **Beschäftigung** mit Eintritt und gegebenenfalls Austritt. Wähle die Art passend zur Person.
+    - Für sozialversicherungspflichtig Beschäftigte wählst du **Nur extern abgerechnet**. Krankenkasse und Betriebsnummer sind für die Liquiditätsvorschau optional. Gehalt, Steuermerkmale und Meldedaten entfallen. Diese Wahl bleibt nach dem Speichern fest.
+    - Für einen Minijob oder Gesellschafter-Geschäftsführer wählst du die jeweilige Art, auch wenn ein Lohnbüro einzelne Monate abrechnet. Ohne festes Monatsgehalt lässt du das Feld leer. Dann rechnet Haben die Person nicht selbst ab.
     - Den Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG; im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein Gesellschafter-Geschäftsführer aus der Zeit vor der Wahl der Rechtsform bleibt änderbar, etwa für den Austritt, gebucht wird er nicht.
     - Beim Gesellschafter-Geschäftsführer zusätzlich der Stand der Statusfeststellung (§ 7a SGB IV): Solange sie keine Versicherungsfreiheit ergeben hat, steht ein Hinweis an der Abrechnung; hat sie Versicherungspflicht ergeben, rechnet Haben ihn nicht mehr ohne Sozialversicherung.
 - **Lohnsteuerabzugsmerkmale (ELStAM):** Steuer-ID, Steuerklasse, Kinderfreibeträge und Kirchensteuermerkmal. Den Abruf über ELSTER gibt es noch nicht; du überträgst die Merkmale aus dem ELSTER-Portal (Arbeitgeber › ELStAM).
@@ -69,7 +71,7 @@ Im [Jahresabschluss](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug) der GmbH und
 - Ohne gültige Abrechnung in Haben sperren sie nicht; stattdessen steht ein Hinweis mit dem Vermerk unter **Offene Punkte**, beim Grund „extern“ mit dem Zusatz „in Haben nicht gebucht“.
 - Ein bearbeitbarer Entwurf oder eine ungebuchte Abrechnung im Zeitraum sperrt weiter.
 - Ist der laufende Lohn aus der Abrechnung des Lohnbüros gebucht ([Extern abgerechnet](#extern-abgerechnet)), ist der Monat auch ohne Vermerk erledigt; der Hinweis nennt ihn dann „extern abgerechnet und gebucht“.
-- Ein extern gebuchter sonstiger Bezug allein erledigt einen Beschäftigungsmonat nicht: Daneben rechnet Haben den Monat nicht, also fehlt der laufende Lohn des Lohnbüros, und der Monat sperrt.
+- Ist nur ein sonstiger Bezug gebucht, sperrt der Beschäftigungsmonat bis zur Buchung des laufenden Lohns oder einem passenden Vermerk.
 
 ## Monat abrechnen
 
@@ -121,12 +123,12 @@ Rechnet ein Lohnbüro, die Kanzlei oder ein anderes Lohnprogramm einen Monat ab,
 2. Die Beträge eintragen, wie sie auf der Abrechnung stehen: Brutto, Lohnsteuer, Soli, Kirchensteuer, den Anteil des Beschäftigten zur Sozialversicherung, den Aufwand des Arbeitgebers (Anteile und Umlagen wie im Beitragsnachweis, im Minijob mit Pauschsteuer) und die Auszahlung. Beim Gesellschafter-Geschäftsführer fehlen die Felder zur Sozialversicherung; die Pauschsteuer gibt es nur im Minijob.
 3. Die Abrechnung als PDF oder Bild anhängen. Sie ist der Beleg der Buchung und lässt sich in der Liste öffnen.
 
-Haben rechnet nichts nach. Es prüft nur, dass Brutto minus Steuern und Anteil des Beschäftigten die Auszahlung ergibt. Abzüge oder Zuschläge nach dem Netto, etwa ein Sachbezug für den Dienstwagen, ein Vorschuss oder ein Zuschuss zur Krankenversicherung, bucht Haben noch nicht; eine solche Abrechnung lehnt es ab ([#2293](https://github.com/Speicherstadt/haben/issues/2293)).
+Haben rechnet nichts nach. Es prüft nur, dass Brutto minus Steuern und Anteil des Beschäftigten die Auszahlung ergibt. Abzüge oder Zuschläge nach dem Netto, etwa ein Sachbezug für den Dienstwagen, ein Vorschuss oder ein Zuschuss zur Krankenversicherung, bucht Haben noch nicht; eine solche Abrechnung lehnt es ab ([#3052](https://github.com/Speicherstadt/haben/issues/3052)).
 
 Gebucht wird wie eine eigene Abrechnung ([Buchung](#buchung)) auf den letzten Tag des Monats, im Buchungstext mit „(extern abgerechnet)“. Die Zahlungen ordnest du danach im Bankabgleich zu. Ein sonstiger Bezug geht auf dasselbe Lohnkonto wie der laufende Lohn.
 
-- **Entweder Haben oder extern:** Hat Haben den Monat abgerechnet, auch als Entwurf, geht extern nicht; **Monat abrechnen** lässt extern gebuchte Monate aus. Laufenden Lohn gibt es extern einmal je Monat, sonstige Bezüge daneben beliebig. Ist im Monat extern nur ein sonstiger Bezug gebucht, meldet **Monat abrechnen**, dass der laufende Lohn fehlt: Den buchst du dann ebenfalls aus der Abrechnung des Lohnbüros.
-- **Storno:** Eine falsche externe Abrechnung stornierst du in der Liste. Haben bucht am selben Tag gegen und lässt sie mit dem Vermerk „Storniert“ stehen; danach lässt sich der Monat neu buchen oder in Haben abrechnen.
+- **Entweder Haben oder extern:** Eine Festschreibung oder ein bearbeitbarer Entwurf sperrt die externe Buchung. Neben einem alten Entwurf der Stufe C kannst du die Abrechnung des Lohnbüros buchen. Der Entwurf bleibt unverändert. **Monat abrechnen** lässt extern gebuchte Monate aus. Laufenden Lohn gibt es extern einmal je Monat, sonstige Bezüge daneben beliebig. Ist im Monat extern nur ein sonstiger Bezug gebucht, zeigt die Monatsübersicht während der Beschäftigung den fehlenden laufenden Lohn an. Buche ihn ebenfalls extern.
+- **Storno:** Eine falsche externe Abrechnung stornierst du in der Liste. Haben bucht am selben Tag gegen und lässt sie mit dem Vermerk „Storniert“ stehen. Danach kannst du die externe Buchung erneut erfassen. Bei Stufe A und B ist eine interne Abrechnung möglich, sobald der Monat keine aktive externe Buchung mehr hat.
 - **Abgeschlossenes Jahr:** Dort bucht Haben nichts mehr, auch keine externe Abrechnung.
 - **Nur gebucht:** Für extern gebuchte Monate führt Haben kein Lohnkonto, gibt keine Lohnsteuer-Anmeldung ab und erstellt weder Meldungen noch Lohnsteuerbescheinigung; das macht das Lohnbüro.
 - **Liquiditätsvorschau:** Eine gebuchte externe Abrechnung zählt dort wie eine gebuchte eigene, mit dem Monatsende als Zahltag ([Löhne, Lohnsteuer und Beiträge](liquiditaet.md#löhne-lohnsteuer-und-beiträge)).

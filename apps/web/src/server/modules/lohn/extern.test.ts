@@ -370,11 +370,25 @@ describe.skipIf(!testDatabaseUrl)("Extern abgerechneter Lohn (Postgres)", () => 
     );
     const sv = await import("../sv-meldungen/index.ts");
     expect(await sv.ausfuellliste(2026, 10, "2026-10-31")).toMatchObject({ beitragsnachweise: [], meldungen: [] });
+    expect((await sv.svFristen("2026-10-26", "2026-10-31")).map((f) => f.id)).not.toContain("svbn-2026-10-98000006");
     expect((await sv.ausfuellliste(2026, 11, "2026-11-30")).beitragsnachweise).toHaveLength(1);
     await lohn.storniereExterneAbrechnung(actor, { id }, "2026-11-02");
     const wieder = await sv.ausfuellliste(2026, 10, "2026-10-31");
     expect(wieder.beitragsnachweise).toHaveLength(1);
     expect(wieder.meldungen.length).toBeGreaterThan(0);
+  });
+
+  it("nach einem Kassenwechsel zeigt die Liquiditätsvorschau die offene externe Altbuchung mit der ursprünglichen Kasse", async () => {
+    await firma("gmbh", "SKR04", "soll");
+    const employeeId = await lohn.saveEmployee(actor, null, ANGESTELLT);
+    await lohn.bucheExterneAbrechnung(actor, { employeeId, ...OKTOBER }, PDF);
+    await lohn.saveEmployee(actor, employeeId, { ...ANGESTELLT, krankenkasse: "Neue Kasse", krankenkasseBetriebsnummer: "12345678" });
+    const v = await lohn.lohnVorschau("2026-11-02", "2026-11-30");
+    expect(v.saldoSozialversicherung).toBe(1341_21);
+    expect(v.anteile.find((a) => a.monat === 10 && a.herkunft === "gebucht")?.einzugsstelle).toMatchObject({
+      name: "Techniker Krankenkasse",
+      betriebsnummer: "15027365",
+    });
   });
 
   it("ordnet den extern gebuchten Minijob nach einem Wechsel noch der Minijob-Zentrale zu", async () => {

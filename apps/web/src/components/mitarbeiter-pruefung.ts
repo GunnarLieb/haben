@@ -241,11 +241,17 @@ function angabenPruefen(w: MitarbeiterWerte, kinderUnter25: number): FieldErrors
 
 /**
  * Werte aus den Texten und je Feld die Meldung für useSubmitCheck, null heißt „stimmt“. Gemeldet wird nur, was zu sehen ist;
- * ein ausgeblendetes Feld behält seinen Wert.
+ * beim Wechsel zwischen interner und externer Abrechnung gehen verdeckte Eingaben nicht an den Server.
  */
-export function auswerten(eingabe: MitarbeiterWerte, text: Texte): { werte: MitarbeiterWerte; fehler: FieldErrors<MitarbeiterFeld> } {
-  // Beim Wechsel während der Anlage keine ausgeblendeten Steuer- und SV-Merkmale übernehmen.
-  const w = eingabe.art === "extern" ? externeStammdaten(eingabe) : eingabe;
+export function auswerten(
+  eingabe: MitarbeiterWerte,
+  text: Texte,
+  initial: MitarbeiterWerte = NEUER_MITARBEITER,
+): { werte: MitarbeiterWerte; fehler: FieldErrors<MitarbeiterFeld> } {
+  const w =
+    eingabe.art === "extern"
+      ? externeStammdaten(eingabe)
+      : { ...eingabe, krankenkasse: initial.krankenkasse, krankenkasseBetriebsnummer: initial.krankenkasseBetriebsnummer };
   const t = w.art === "extern" ? texte(w) : text;
   const zahlen = zahlenLesen(w, t);
   const werte = Object.fromEntries(Object.entries(zahlen).map(([key, g]) => [key, g.wert])) as Pick<MitarbeiterWerte, keyof Texte>;

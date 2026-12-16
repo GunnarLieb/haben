@@ -32,6 +32,11 @@ describe("Prüfung des Mitarbeiterformulars", () => {
     expect(werte).toMatchObject({ krankenkasse: "", krankenkasseBetriebsnummer: "" });
   });
 
+  it("behält vorhandene Kassenangaben beim Bearbeiten eines Minijobs unverändert", () => {
+    const initial = { ...gut, krankenkasse: "Beispiel", krankenkasseBetriebsnummer: "12345678" };
+    expect(auswerten(initial, texte(initial), initial).werte).toEqual(initial);
+  });
+
   it("nimmt gültige Angaben an", () => {
     const { fehler, werte } = pruefen();
     expect(Object.values(fehler).every((f) => f === null)).toBe(true);

@@ -35,7 +35,7 @@ export function MitarbeiterForm({
 }) {
   const [w, setW] = useState(initial);
   const [t, setT] = useState(() => texte(initial));
-  const { werte, fehler } = auswerten(w, t);
+  const { werte, fehler } = auswerten(w, t, initial);
   const pruefung = useSubmitCheck(fehler);
   const abschnitt: AbschnittProps = {
     w,

@@ -2,7 +2,7 @@ import { type Bundesland, MONTHS, monatsgrenzen } from "@haben/core";
 import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
-import { berechne, externeImJahr, gebuchteAbrechnungen, ohneAlteEntwuerfe, type Employee } from "../lohn/index.ts";
+import { berechne, externeImJahr, gebuchteAbrechnungen, laufenderLohnFehlt, vermerkImMonat, ohneAlteEntwuerfe, type Employee } from "../lohn/index.ts";
 import type { AbschlussHinweis } from "./abschluss.ts";
 
 type Abrechnung = { year: number; month: number; lockedAt: Date | null; storno: string | null; gebucht: boolean };
@@ -36,7 +36,7 @@ function vermerkHinweis(name: string, v: LohnVermerk, monate: string[]): Abschlu
  * Entscheidung in #2120: https://github.com/Speicherstadt/haben/issues/2120#issuecomment-7258177268. Ein Monat mit
  * gebuchtem externem laufendem Lohn (#2159) ist erledigt; eine Abrechnung von Haben kann es daneben nicht geben (Datenbank-Trigger).
  * Ein extern gebuchter sonstiger Bezug allein erledigt den Monat nicht: Haben kann ihn daneben nicht selbst rechnen, also
- * fehlt im Beschäftigungsmonat ohne Vermerk der laufende Lohn des Lohnbüros.
+ * fehlt im Beschäftigungsmonat ohne Vermerk der laufende Lohn, außer bei reiner Tantieme (#2159).
  */
 function hinweiseProPerson(
   e: Employee,
@@ -58,19 +58,19 @@ function hinweiseProPerson(
   const name = `${e.vorname} ${e.nachname}: Lohn ${year}`;
   for (let month = 1; month <= 12; month++) {
     const mm = String(month).padStart(2, "0");
-    const monat = `${year}-${mm}`;
     const externImMonat = externe.filter((x) => x.month === month);
     if (externImMonat.some((x) => x.bezug === "laufend")) {
       gebuchtExtern.push(mm);
       continue;
     }
     // Ohne gültige Haben-Abrechnung im Monat ersetzt der Vermerk die Sperre; Entwürfe und Ungebuchtes sperren weiter.
-    const vermerk = e.lohnVermerke.find((v) => v.von <= monat && (v.bis === null || monat <= v.bis));
+    const vermerk = vermerkImMonat(e, year, month);
     if (externImMonat.length) {
-      const { erster, letzter } = monatsgrenzen(year, month);
-      if (vermerk) vermerken(vermerk, mm);
-      else if (e.eintritt > letzter || (e.austritt && e.austritt < erster)) gebuchtExtern.push(mm);
-      else ohneLaufend.push(mm);
+      if (vermerk) {
+        const grund = vermerk.grund === "extern" ? "extern abgerechnet" : "ruhend";
+        issues.push({ tone: "hinweis", text: `${name} für Monat ${mm}, sonstiger Bezug extern gebucht. Für den laufenden Lohn gilt der Vermerk „${grund}“.` });
+      } else if (laufenderLohnFehlt(e, year, month)) ohneLaufend.push(mm);
+      else gebuchtExtern.push(mm);
       continue;
     }
     const vorhanden = slips.filter((p) => p.year === year && p.month === month);

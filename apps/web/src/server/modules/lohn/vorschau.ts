@@ -2,6 +2,7 @@ import {
   type Bundesland,
   einzugsstelle,
   LOHN_KONTEN,
+  MINIJOB_ZENTRALE,
   monatsgrenzen,
   type Cents,
   type LohnAnteil,
@@ -14,7 +15,7 @@ import { db, schema } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { gebuchteAbrechnungen, lohnverbindlichkeitSaldo, ohneAlteEntwuerfe } from "./buchung.ts";
 import { turnusDesJahres } from "./anmeldung-turnus.ts";
-import { hasEmployees, payslipMitarbeiter } from "./employees.ts";
+import { hasEmployees } from "./employees.ts";
 import { externeFuerVorschau } from "./extern.ts";
 import { berechne } from "./payroll.ts";
 
@@ -111,9 +112,10 @@ type Abrechnung = Awaited<ReturnType<typeof abrechnungenOhneStorno>>[number];
 type Extern = Awaited<ReturnType<typeof externeFuerVorschau>>[number];
 type Mitarbeiter = typeof schema.employees.$inferSelect;
 
-function stelleFuer(e: Mitarbeiter): LohnAnteil["einzugsstelle"] {
-  if (e.art === "extern" || e.art === "beschaeftigt") return { art: "krankenkasse", name: e.krankenkasse, betriebsnummer: e.krankenkasseBetriebsnummer };
-  return einzugsstelle(payslipMitarbeiter(e));
+function stelleFuer(e: Mitarbeiter, art = e.art): LohnAnteil["einzugsstelle"] {
+  if (art === "ggf") return null;
+  if (art === "minijob") return MINIJOB_ZENTRALE;
+  return { art: "krankenkasse", name: e.krankenkasse, betriebsnummer: e.krankenkasseBetriebsnummer };
 }
 
 /**
@@ -146,7 +148,7 @@ function ohneAbrechnung(
   }
   const letzte = [
     ...abrechnungen.filter((a) => intern && a.employeeId === e.id && a.mitarbeiter.lohn.art !== "beschaeftigt" && a.brutto === a.monatsgehalt),
-    ...externe.filter((x) => x.employeeId === e.id && x.bezug === "laufend"),
+    ...externe.filter((x) => x.employeeId === e.id && x.art === e.art && x.bezug === "laufend"),
   ]
     .filter((a) => nummer(a.jahr, a.monat) < nummer(jahr, monat))
     .sort((a, b) => nummer(b.jahr, b.monat) - nummer(a.jahr, a.monat))[0];
@@ -200,7 +202,7 @@ export async function lohnVorschau(heute: string, bis: string): Promise<LohnVors
       zahltag: monatsgrenzen(x.jahr, x.monat).letzter,
       lohnsteuer: x.lohnsteuer,
       sozialversicherung: x.sozialversicherung,
-      einzugsstelle: e ? stelleFuer(e) : null,
+      einzugsstelle: e ? stelleFuer(e, x.art) : null,
     });
   }
   const externLaufend = (id: string, jahr: number, monat: number) =>

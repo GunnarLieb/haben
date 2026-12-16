@@ -1,4 +1,4 @@
-import { externeLohnBuchung, inCents, lohnStornoBuchung, monatsgrenzen, monatsname } from "@haben/core";
+import { externeLohnBuchung, inCents, monatsgrenzen, monatsname, monthOfDate } from "@haben/core";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -7,7 +7,7 @@ import { MAX_DOCUMENT_SIZE } from "../../grenzen.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { loadFile, sha256Of, sniff, storeFile } from "../../storage.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
-import { ohneAlteEntwuerfe } from "./buchung.ts";
+import { bucheStorno, ohneAlteEntwuerfe } from "./buchung.ts";
 import { type Employee, LohnError } from "./employees.ts";
 
 /*
@@ -121,8 +121,7 @@ export async function bucheExterneAbrechnung(actor: string, input: z.input<typeo
   const { employeeId, monat, bezug, notiz, ...betraege } = externeAbrechnungSchema.parse(input);
   const mimeType = dateityp(datei);
   const sha256 = sha256Of(datei.bytes);
-  const year = Number(monat.slice(0, 4));
-  const month = Number(monat.slice(5));
+  const { year, month } = monthOfDate(monat);
   return withActor(actor, async (tx) => {
     // Zuerst die Zeile sperren, dann schreiben (wie abrechnen und stornieren in payroll.ts)
     const [e] = await tx.select().from(schema.employees).where(eq(schema.employees.id, employeeId)).for("update");
@@ -174,22 +173,8 @@ export async function storniereExterneAbrechnung(actor: string, input: z.input<t
       .from(schema.externalPayslipCancellations)
       .where(eq(schema.externalPayslipCancellations.externalPayslipId, id));
     if (schon) throw new LohnError("Die externe Abrechnung ist schon storniert.");
-    const [entry] = await tx
-      .select()
-      .from(schema.journalEntries)
-      .where(and(eq(schema.journalEntries.sourceType, "lohn"), eq(schema.journalEntries.sourceId, id), isNull(schema.journalEntries.reversesId)));
-    if (!entry) throw new LohnError("Zur externen Abrechnung fehlt die Buchung.");
     await tx.insert(schema.externalPayslipCancellations).values({ externalPayslipId: id, date: heute, reason: grund });
-    const lines = await tx.select().from(schema.journalLines).where(eq(schema.journalLines.entryId, entry.id));
-    await post(tx, await openBooks(tx), {
-      date: entry.date,
-      description: `Storno vom ${heute.split("-").reverse().join(".")}: ${entry.description}`,
-      sourceType: "lohn",
-      sourceId: id,
-      reversesId: entry.id,
-      // Lohnbuchungen haben keinen Steuerschlüssel (lohnBuchung)
-      lines: lohnStornoBuchung(lines.map((l) => ({ account: l.account, debit: l.debit, credit: l.credit, taxCode: null }))),
-    });
+    await bucheStorno(tx, x, heute);
   });
 }
 
@@ -204,6 +189,21 @@ export async function externeAbrechnungen(employeeId: string, q: Db | Tx = db): 
     .where(eq(schema.externalPayslips.employeeId, employeeId))
     .orderBy(asc(schema.externalPayslips.year), asc(schema.externalPayslips.month), asc(schema.externalPayslips.createdAt));
   return rows.map(({ x: { sha256: _, ...x }, storno }) => ({ ...x, storno: storno && { date: storno.date, reason: storno.reason } })).reverse();
+}
+
+/**
+ * Nur ein sonstiger Bezug im Beschäftigungsmonat. Ein Geschäftsführer ohne festes Gehalt kann
+ * ausschließlich eine jährliche Tantieme bekommen (#2159). Ein Vermerk deckt den laufenden Lohn ab.
+ */
+export function laufenderLohnFehlt(e: Employee, year: number, month: number) {
+  const { erster, letzter } = monatsgrenzen(year, month);
+  if (e.eintritt > letzter || (e.austritt && e.austritt < erster) || (e.art === "ggf" && !e.monatsgehalt)) return false;
+  return !vermerkImMonat(e, year, month);
+}
+
+export function vermerkImMonat(e: Employee, year: number, month: number) {
+  const monat = `${year}-${String(month).padStart(2, "0")}`;
+  return e.lohnVermerke.find((v) => v.von <= monat && (v.bis === null || monat <= v.bis));
 }
 
 /** Nicht stornierte externe Abrechnungen eines Jahres oder Monats, für Monatsübersicht und Jahresabschluss */
@@ -238,6 +238,7 @@ export function externeFuerVorschau() {
   return db
     .select({
       employeeId: x.employeeId,
+      art: x.art,
       jahr: x.year,
       monat: x.month,
       bezug: x.bezug,

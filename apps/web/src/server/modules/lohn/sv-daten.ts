@@ -16,6 +16,7 @@ export interface SvMitarbeiter {
 
 export interface SvLohnDaten {
   mitarbeiter: SvMitarbeiter[];
+  externeMonate: { employeeId: string; year: number; month: number }[];
   abrechnungen: (SvAbrechnung & { employeeId: string })[];
   zahltage: string[];
   /** Monat des ersten Lohnlaufs in Haben, JJJJ-MM; null ohne Lohnlauf */
@@ -23,7 +24,9 @@ export interface SvLohnDaten {
 }
 
 export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
-  const [employees, payslips, runs] = await Promise.all([
+  const x = schema.externalPayslips;
+  const c = schema.externalPayslipCancellations;
+  const [employees, payslips, runs, externeMonate] = await Promise.all([
     q
       .select()
       .from(schema.employees)
@@ -44,8 +47,10 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
       .where(and(isNotNull(schema.payslips.lockedAt), isNull(schema.payslipCancellations.id)))
       .orderBy(asc(schema.payslips.year), asc(schema.payslips.month)),
     q.select({ zahltag: schema.payrollRuns.zahltag, year: schema.payrollRuns.year, month: schema.payrollRuns.month }).from(schema.payrollRuns),
+    q.selectDistinct({ employeeId: x.employeeId, year: x.year, month: x.month }).from(x).leftJoin(c, eq(c.externalPayslipId, x.id)).where(isNull(c.id)),
   ]);
   return {
+    externeMonate,
     mitarbeiter: employees.map((e) => ({ id: e.id, person: payslipMitarbeiter(e) })),
     abrechnungen: payslips.map((p) => ({
       employeeId: p.employeeId,

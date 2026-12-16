@@ -40,6 +40,8 @@ export {
   externeAbrechnungen,
   externeAbrechnungSchema,
   externeImJahr,
+  laufenderLohnFehlt,
+  vermerkImMonat,
   externStornoSchema,
   storniereExterneAbrechnung,
   type ExterneAbrechnungMitStorno,

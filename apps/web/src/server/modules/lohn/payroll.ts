@@ -9,7 +9,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { abrechnungPdf } from "./abrechnung-pdf.ts";
 import { bucheAbrechnung, bucheStorno, gebuchteAbrechnungen } from "./buchung.ts";
 import { type Employee, fehlendeAngaben, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
-import { externeImMonat } from "./extern.ts";
+import { externeImMonat, laufenderLohnFehlt } from "./extern.ts";
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 
 /*
@@ -163,7 +163,7 @@ export async function monatsuebersicht(year: number, month: number) {
             ? berechne(e, year, month, company.bundesland)
             : null;
       const laufendFehlt =
-        !aktiv && extern.length > 0 && !extern.some((x) => x.bezug === "laufend") && employees.some((b) => b.id === e.id) ? NUR_SONSTIGER_BEZUG : null;
+        !aktiv && extern.length > 0 && !extern.some((x) => x.bezug === "laufend") && laufenderLohnFehlt(e, year, month) ? NUR_SONSTIGER_BEZUG : null;
       return {
         employee: { id: e.id, personalnummer: e.personalnummer, name: `${e.vorname} ${e.nachname}`, art: e.art },
         hatAktiveAbrechnung: Boolean(aktiv),
@@ -258,6 +258,7 @@ export async function abrechnen(actor: string, input: z.input<typeof abrechnenSc
       const externe = extern.filter((x) => x.employeeId === e.id);
       if (aktiv || externe.some((x) => x.bezug === "laufend")) continue;
       if (externe.length) {
+        if (!laufenderLohnFehlt(e, year, month)) continue;
         fehler.push({ name: `${e.vorname} ${e.nachname}`, meldung: NUR_SONSTIGER_BEZUG });
         continue;
       }

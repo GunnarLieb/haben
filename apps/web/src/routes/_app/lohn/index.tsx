@@ -61,7 +61,7 @@ function Abrechnen({ data }: { data: Data }) {
   const { year, month } = data.monat;
   const [zahltag, setZahltag] = useState(data.monat.zahltag ?? monatsgrenzen(year, month).letzter);
   const intern = data.monat.zeilen.filter((z) => z.employee.art !== "beschaeftigt" && z.employee.art !== "extern");
-  const offen = intern.filter((z) => !z.hatAktiveAbrechnung && !z.extern.some((x) => x.bezug === "laufend")).length;
+  const offen = intern.filter((z) => !z.hatAktiveAbrechnung && (!z.extern.length || z.laufendFehlt)).length;
 
   if (!intern.length && data.monat.zeilen.length) return null;
 

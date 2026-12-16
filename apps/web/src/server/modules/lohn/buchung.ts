@@ -54,9 +54,12 @@ async function buchungDer(q: Db | Tx, payslipId: string) {
  * Gegenbuchung beim Storno. Eine Abrechnung, die vor der Lohnbuchung festgeschrieben wurde, hat keine Buchung; dann gibt
  * es nichts zurückzunehmen.
  */
-export async function bucheStorno(tx: Tx, p: Abrechnung, stornoTag: string): Promise<void> {
+export async function bucheStorno(tx: Tx, p: Abrechnung | typeof schema.externalPayslips.$inferSelect, stornoTag: string): Promise<void> {
   const entry = await buchungDer(tx, p.id);
-  if (!entry) return;
+  if (!entry) {
+    if ("bezug" in p) throw new LohnError("Zur externen Abrechnung fehlt die Buchung.");
+    return;
+  }
   const lines = await tx.select().from(schema.journalLines).where(eq(schema.journalLines.entryId, entry.id));
   await post(tx, await openBooks(tx), {
     date: entry.date,

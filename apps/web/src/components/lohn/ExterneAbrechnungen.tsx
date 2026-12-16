@@ -1,4 +1,4 @@
-import { type Beschaeftigungsart, type ExternerBezug, formatEuro, monatsname } from "@haben/core";
+import { type Beschaeftigungsart, type ExternerBezug, formatEuro, monatsname, monthOfDate, periodLabel } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useRef, useState } from "react";
@@ -187,13 +187,7 @@ function Buchen({ m, onDone }: { m: { id: string; name: string; art: Beschaeftig
       <ConfirmDialog
         open={fragen}
         title="Externe Abrechnung buchen?"
-        facts={fakten(
-          m.name,
-          e.monat ? monatsname(Number(e.monat.slice(0, 4)), Number(e.monat.slice(5))) : "",
-          e.bezug,
-          werte.betraege.brutto,
-          werte.betraege.auszahlung,
-        )}
+        facts={fakten(m.name, e.monat ? periodLabel(monthOfDate(e.monat)) : "", e.bezug, werte.betraege.brutto, werte.betraege.auszahlung)}
         confirmLabel="Buchen"
         onConfirm={bestaetigt}
         onClose={() => setFragen(false)}
@@ -214,8 +208,8 @@ export function ExterneAbrechnungen({ m }: { m: Mitarbeiter }) {
           Extern abgerechnet
         </h2>
         <p className="muted small" style={{ margin: "4px 0 0" }}>
-          Rechnet ein Lohnbüro oder die Kanzlei ab, buchst du hier dessen Abrechnung mit der Datei als Beleg. Lohnsteuer-Anmeldung, Meldungen an die
-          Sozialversicherung und Lohnkonto für diese Monate kommen vom Lohnbüro.
+          Buche die Abrechnung des Lohnbüros mit der Datei als Beleg. Diese Beträge fehlen in den Steuer- und SV-Meldungen von Haben. Stimme die Meldungen mit
+          dem Lohnbüro ab.
         </p>
       </div>
       {m.extern.length === 0 ? (

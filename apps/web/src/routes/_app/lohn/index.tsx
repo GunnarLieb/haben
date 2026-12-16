@@ -60,7 +60,7 @@ function Abrechnen({ data }: { data: Data }) {
   const { busy, notice, setNotice, run } = useAction();
   const { year, month } = data.monat;
   const [zahltag, setZahltag] = useState(data.monat.zahltag ?? monatsgrenzen(year, month).letzter);
-  const intern = data.monat.zeilen.filter((z) => z.employee.art !== "beschaeftigt");
+  const intern = data.monat.zeilen.filter((z) => z.employee.art !== "beschaeftigt" && z.employee.art !== "extern");
   const offen = intern.filter((z) => !z.hatAktiveAbrechnung && !z.extern.some((x) => x.bezug === "laufend")).length;
 
   if (!intern.length && data.monat.zeilen.length) return null;
@@ -125,13 +125,13 @@ function MitarbeiterMonat({ zeile }: { zeile: Zeile }) {
           Nr. {employee.personalnummer} · {BESCHAEFTIGUNGSARTEN[employee.art]}
         </span>
       </div>
-      {employee.art === "beschaeftigt" && !payslips.some((p) => p.lockedAt && !p.storno) && (
+      {(employee.art === "beschaeftigt" || employee.art === "extern") && !zeile.hatAktiveAbrechnung && !extern.length && (
         <p className="banner banner-info" role="note">
-          Bitte extern abrechnen lassen. Unter{" "}
+          Bitte extern abrechnen lassen. Auf der{" "}
           <Link to="/lohn/mitarbeiter/$id" params={{ id: employee.id }}>
-            Kein Lohn in Haben
+            Seite der Person
           </Link>{" "}
-          kannst du den Zeitraum vermerken.
+          kannst du die Abrechnung buchen oder den Zeitraum vermerken.
         </p>
       )}
       {vorschau && !vorschau.ok && (

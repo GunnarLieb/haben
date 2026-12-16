@@ -1,9 +1,15 @@
 import { type Cents, type Kontenrahmen, lohnBuchung, lohnStornoBuchung, monatsgrenzen, monatsname } from "@haben/core";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
 import { LohnError } from "./employees.ts";
+
+/** Für Auswertungen zählen frühere Abrechnungen der Stufe C erst ab der Festschreibung. */
+export function ohneAlteEntwuerfe() {
+  const p = schema.payslips;
+  return or(isNotNull(p.lockedAt), ne(p.stufe, "C"));
+}
 
 /*
  * Buchung der Lohnabrechnung (docs/lohn-plan.md, PR 4): Beim Festschreiben bucht Haben in derselben Transaktion Aufwand an

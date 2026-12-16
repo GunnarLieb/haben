@@ -7,6 +7,7 @@ import { MAX_DOCUMENT_SIZE } from "../../grenzen.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { loadFile, sha256Of, sniff, storeFile } from "../../storage.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
+import { ohneAlteEntwuerfe } from "./buchung.ts";
 import { type Employee, LohnError } from "./employees.ts";
 
 /*
@@ -94,10 +95,20 @@ async function monatGesperrt(tx: Tx, e: Employee, year: number, month: number, b
   // Ein sonstiger Bezug darf nach dem Austritt kommen, etwa eine Tantieme für das letzte Jahr
   if (bezug === "laufend" && e.austritt && e.austritt < erster) return `${e.vorname} ${e.nachname} ist im Monat nicht mehr beschäftigt.`;
   const [eigene] = await tx
-    .select({ id: schema.payslips.id })
+    .select({ stufe: schema.payslips.stufe })
     .from(schema.payslips)
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, schema.payslips.id))
-    .where(and(eq(schema.payslips.employeeId, e.id), eq(schema.payslips.year, year), eq(schema.payslips.month, month), isNull(schema.payslipCancellations.id)));
+    .where(
+      and(
+        eq(schema.payslips.employeeId, e.id),
+        eq(schema.payslips.year, year),
+        eq(schema.payslips.month, month),
+        ohneAlteEntwuerfe(),
+        isNull(schema.payslipCancellations.id),
+      ),
+    );
+  if (eigene?.stufe === "C")
+    return `Der Monat ${monatsname(year, month)} ist in Haben bereits festgeschrieben. Eine zusätzliche externe Buchung ist ausgeschlossen.`;
   if (eigene) return `Den Monat ${monatsname(year, month)} rechnet Haben selbst ab. Erst die Abrechnung stornieren oder den Entwurf löschen.`;
   if (bezug === "laufend" && (await aktiveExterne(tx, e.id, year, month)).some((x) => x.bezug === "laufend")) {
     return `Der laufende Lohn für ${monatsname(year, month)} ist schon extern gebucht. Eine Korrektur geht über Stornieren.`;

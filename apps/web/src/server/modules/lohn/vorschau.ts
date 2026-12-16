@@ -12,11 +12,11 @@ import {
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { gebuchteAbrechnungen, lohnverbindlichkeitSaldo } from "./buchung.ts";
+import { gebuchteAbrechnungen, lohnverbindlichkeitSaldo, ohneAlteEntwuerfe } from "./buchung.ts";
 import { turnusDesJahres } from "./anmeldung-turnus.ts";
 import { hasEmployees, payslipMitarbeiter } from "./employees.ts";
 import { externeFuerVorschau } from "./extern.ts";
-import { berechne, ohneAlteEntwuerfe } from "./payroll.ts";
+import { berechne } from "./payroll.ts";
 
 /*
  * Lohn für die Liquiditätsvorschau (#1381): neutrale Daten ohne Namen, die `lohnPosten` und `lohnAbgabenPosten` in
@@ -111,6 +111,11 @@ type Abrechnung = Awaited<ReturnType<typeof abrechnungenOhneStorno>>[number];
 type Extern = Awaited<ReturnType<typeof externeFuerVorschau>>[number];
 type Mitarbeiter = typeof schema.employees.$inferSelect;
 
+function stelleFuer(e: Mitarbeiter): LohnAnteil["einzugsstelle"] {
+  if (e.art === "extern" || e.art === "beschaeftigt") return { art: "krankenkasse", name: e.krankenkasse, betriebsnummer: e.krankenkasseBetriebsnummer };
+  return einzugsstelle(payslipMitarbeiter(e));
+}
+
 /**
  * Ein ganzer Monat ohne Abrechnung: aus den Stammdaten gerechnet, sonst die letzte Abrechnung mit dem regulären
  * Monatsgehalt oder der letzte extern gebuchte laufende Lohn fortgeschrieben (eine mit anderem Entgelt, etwa einer
@@ -124,9 +129,9 @@ function ohneAbrechnung(
   externe: Extern[],
   land: Bundesland | null,
 ): LohnAnteil | LohnLuecke {
-  const stelle = einzugsstelle(payslipMitarbeiter(e));
-  if (e.art === "beschaeftigt") return { jahr, monat, grund: "unbekannt", einzugsstelle: stelle };
-  const r = land ? berechne(e, jahr, monat, land) : null;
+  const stelle = stelleFuer(e);
+  const intern = e.art !== "beschaeftigt" && e.art !== "extern";
+  const r = intern && land ? berechne(e, jahr, monat, land) : null;
   if (r?.ok) {
     const lohnsteuer = r.lohnsteuer + r.soli + r.kirchensteuer;
     return {
@@ -140,7 +145,7 @@ function ohneAbrechnung(
     };
   }
   const letzte = [
-    ...abrechnungen.filter((a) => a.employeeId === e.id && a.mitarbeiter.lohn.art !== "beschaeftigt" && a.brutto === a.monatsgehalt),
+    ...abrechnungen.filter((a) => intern && a.employeeId === e.id && a.mitarbeiter.lohn.art !== "beschaeftigt" && a.brutto === a.monatsgehalt),
     ...externe.filter((x) => x.employeeId === e.id && x.bezug === "laufend"),
   ]
     .filter((a) => nummer(a.jahr, a.monat) < nummer(jahr, monat))
@@ -195,7 +200,7 @@ export async function lohnVorschau(heute: string, bis: string): Promise<LohnVors
       zahltag: monatsgrenzen(x.jahr, x.monat).letzter,
       lohnsteuer: x.lohnsteuer,
       sozialversicherung: x.sozialversicherung,
-      einzugsstelle: e ? einzugsstelle(payslipMitarbeiter(e)) : null,
+      einzugsstelle: e ? stelleFuer(e) : null,
     });
   }
   const externLaufend = (id: string, jahr: number, monat: number) =>
@@ -207,7 +212,7 @@ export async function lohnVorschau(heute: string, bis: string): Promise<LohnVors
       if (e.eintritt > letzter || (e.austritt !== null && e.austritt < erster)) continue;
       if (abrechnungen.some((a) => a.employeeId === e.id && a.jahr === jahr && a.monat === monat) || externLaufend(e.id, jahr, monat)) continue;
       if (e.eintritt > erster || (e.austritt !== null && e.austritt < letzter)) {
-        luecken.push({ jahr, monat, grund: "teilmonat", einzugsstelle: einzugsstelle(payslipMitarbeiter(e)) });
+        luecken.push({ jahr, monat, grund: "teilmonat", einzugsstelle: stelleFuer(e) });
         continue;
       }
       const ergebnis = ohneAbrechnung(e, jahr, monat, abrechnungen, externe, company.bundesland);

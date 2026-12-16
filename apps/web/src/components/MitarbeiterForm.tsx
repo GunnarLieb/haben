@@ -14,8 +14,9 @@ import { auswerten, type MitarbeiterWerte, texte } from "./mitarbeiter-pruefung.
  * Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein schon gespeicherter Geschäftsführer bleibt wählbar.
  */
 export function beschaeftigungsartenFor(gesellschaft: boolean, current?: Beschaeftigungsart): Beschaeftigungsart[] {
+  if (current === "extern") return ["extern"];
   return (Object.keys(BESCHAEFTIGUNGSARTEN) as Beschaeftigungsart[]).filter(
-    (art) => art !== "beschaeftigt" && art !== "extern" && (art !== "ggf" || gesellschaft || art === current),
+    (art) => art !== "beschaeftigt" && (art !== "extern" || !current) && (art !== "ggf" || gesellschaft || art === current),
   );
 }
 
@@ -53,8 +54,12 @@ export function MitarbeiterForm({
     <form ref={pruefung.form} noValidate onSubmit={absenden} aria-label="Stammdaten des Mitarbeiters" className="card form-card">
       <Person {...abschnitt} />
       <Beschaeftigung {...abschnitt} arten={arten} />
-      <Lohnsteuermerkmale {...abschnitt} />
-      <KrankenPflege {...abschnitt} />
+      {w.art !== "extern" && (
+        <>
+          <Lohnsteuermerkmale {...abschnitt} />
+          <KrankenPflege {...abschnitt} />
+        </>
+      )}
       {w.art === "minijob" && <Meldedaten {...abschnitt} />}
       <div className="actions form-footer">
         <button type="submit" className="btn btn-primary" disabled={busy}>

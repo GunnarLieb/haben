@@ -13,6 +13,7 @@ import { FormDialog } from "../FormDialog.tsx";
 import { MonthPicker } from "../MonthPicker.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Status } from "../Status.tsx";
+import { NewTabLink } from "../NewTabLink.tsx";
 import { BETRAGS_FELDER, type BetragsFeld, type ExterneEingabe, felderFuer, pruefeExterne } from "./externe-abrechnung-pruefung.ts";
 
 /*
@@ -51,9 +52,7 @@ function Zeile({ x, name }: { x: Extern; name: string }) {
         {formatEuro(x.auszahlung)}
       </td>
       <td data-label="Abrechnung">
-        <a href={`/api/lohn/extern/${x.id}`} target="_blank" rel="noreferrer">
-          {x.filename}
-        </a>
+        <NewTabLink href={`/api/lohn/extern/${x.id}`}>{x.filename}</NewTabLink>
         {x.notiz && <div className="small muted">{x.notiz}</div>}
       </td>
       <td data-label="Status">

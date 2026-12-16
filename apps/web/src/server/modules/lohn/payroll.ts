@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { type Bundesland, lohnabrechnung, type LohnabrechnungErgebnis, monatsgrenzen, monatsname, inCents } from "@haben/core";
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -20,12 +20,6 @@ import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
  */
 
 export type Payslip = typeof schema.payslips.$inferSelect;
-
-/** Für Auswertungen zählen frühere Abrechnungen der Stufe C erst ab der Festschreibung. */
-export function ohneAlteEntwuerfe() {
-  const p = schema.payslips;
-  return or(isNotNull(p.lockedAt), ne(p.stufe, "C"));
-}
 
 const monthSchema = z.object({ year: z.number().int().min(2000).max(2100), month: z.number().int().min(1).max(12) });
 
@@ -162,7 +156,12 @@ export async function monatsuebersicht(year: number, month: number) {
       const extern = externe.filter((x) => x.employeeId === e.id).map(({ employeeId: _, ...x }) => x);
       // Extern abgerechnet (#2159): Haben rechnet den Monat nicht, also auch keine Vorschau. Steht im Beschäftigungsmonat
       // extern nur ein sonstiger Bezug, fehlt der laufende Lohn des Lohnbüros.
-      const vorschau = aktiv || e.art === "beschaeftigt" || extern.length > 0 ? null : company.bundesland ? berechne(e, year, month, company.bundesland) : null;
+      const vorschau =
+        aktiv || e.art === "beschaeftigt" || e.art === "extern" || extern.length > 0
+          ? null
+          : company.bundesland
+            ? berechne(e, year, month, company.bundesland)
+            : null;
       const laufendFehlt =
         !aktiv && extern.length > 0 && !extern.some((x) => x.bezug === "laufend") && employees.some((b) => b.id === e.id) ? NUR_SONSTIGER_BEZUG : null;
       return {
@@ -225,7 +224,7 @@ export async function abrechnen(actor: string, input: z.input<typeof abrechnenSc
   return withActor(actor, async (tx) => {
     // Zuerst die Zeilen sperren, dann schreiben (Reihenfolge der Sperren, docs/architektur.md)
     const alle = await beschaeftigteImMonat(year, month, tx, true);
-    const employees = alle.filter((e) => e.art !== "beschaeftigt");
+    const employees = alle.filter((e) => e.art !== "beschaeftigt" && e.art !== "extern");
     if (alle.length && !employees.length)
       throw new LohnError("Keine intern abzurechnenden Mitarbeiter im Monat. Sozialversicherungspflichtig Beschäftigte bitte extern abrechnen.");
     const land = await bundesland(tx);

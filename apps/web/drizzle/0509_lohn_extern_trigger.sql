@@ -9,6 +9,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM payslips p
      WHERE p.employee_id = NEW.employee_id AND p.year = NEW.year AND p.month = NEW.month
+       AND (p.stufe <> 'C' OR p.locked_at IS NOT NULL)
        AND NOT EXISTS (SELECT 1 FROM payslip_cancellations c WHERE c.payslip_id = p.id)
   ) THEN
     RAISE EXCEPTION 'Für Mitarbeiter % gibt es im Monat %/% eine Abrechnung von Haben', NEW.employee_id, NEW.month, NEW.year

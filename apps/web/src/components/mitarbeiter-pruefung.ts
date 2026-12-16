@@ -135,6 +135,7 @@ export type MitarbeiterFeld =
   | "svNummer"
   | "personengruppe"
   | "beitragsgruppen"
+  | "krankenkasseBetriebsnummer"
   | "taetigkeitsschluessel";
 
 /** Höchstbetrag wie `cents` im Schema des Servers */
@@ -230,6 +231,8 @@ function angabenPruefen(w: MitarbeiterWerte, kinderUnter25: number): FieldErrors
       minijob && svNummer !== "" && !/^\d{8}[A-Z]\d{3}$/.test(svNummer)
         ? "Trag die Versicherungsnummer mit 12 Stellen ein (8 Ziffern, Buchstabe, 3 Ziffern), oder lass das Feld leer."
         : null,
+    krankenkasseBetriebsnummer:
+      w.art === "extern" ? ziffern(w.krankenkasseBetriebsnummer, 8, "Trag die Betriebsnummer mit 8 Ziffern ein, oder lass das Feld leer.") : null,
     personengruppe: minijob ? ziffern(w.personengruppe, 3, "Trag den Schlüssel mit 3 Ziffern ein, etwa 109, oder lass das Feld leer.") : null,
     beitragsgruppen: minijob ? ziffern(w.beitragsgruppen, 4, "Trag den Schlüssel mit 4 Ziffern ein, etwa 6500, oder lass das Feld leer.") : null,
     taetigkeitsschluessel: minijob ? ziffern(w.taetigkeitsschluessel, 9, "Trag den Schlüssel mit 9 Ziffern ein, oder lass das Feld leer.") : null,
@@ -240,9 +243,31 @@ function angabenPruefen(w: MitarbeiterWerte, kinderUnter25: number): FieldErrors
  * Werte aus den Texten und je Feld die Meldung für useSubmitCheck, null heißt „stimmt“. Gemeldet wird nur, was zu sehen ist;
  * ein ausgeblendetes Feld behält seinen Wert.
  */
-export function auswerten(w: MitarbeiterWerte, t: Texte): { werte: MitarbeiterWerte; fehler: FieldErrors<MitarbeiterFeld> } {
+export function auswerten(eingabe: MitarbeiterWerte, text: Texte): { werte: MitarbeiterWerte; fehler: FieldErrors<MitarbeiterFeld> } {
+  // Beim Wechsel während der Anlage keine ausgeblendeten Steuer- und SV-Merkmale übernehmen.
+  const w = eingabe.art === "extern" ? externeStammdaten(eingabe) : eingabe;
+  const t = w.art === "extern" ? texte(w) : text;
   const zahlen = zahlenLesen(w, t);
   const werte = Object.fromEntries(Object.entries(zahlen).map(([key, g]) => [key, g.wert])) as Pick<MitarbeiterWerte, keyof Texte>;
   const zahlenFehler = Object.fromEntries(Object.entries(zahlen).map(([key, g]) => [key, g.fehler])) as FieldErrors<keyof Texte>;
   return { werte: { ...w, ...werte }, fehler: { ...angabenPruefen(w, werte.kinderUnter25), ...zahlenFehler } };
+}
+
+function externeStammdaten(w: MitarbeiterWerte): MitarbeiterWerte {
+  const { vorname, nachname, strasse, plz, ort, geburtsdatum, iban, eintritt, austritt, krankenkasse, krankenkasseBetriebsnummer } = w;
+  return {
+    ...NEUER_MITARBEITER,
+    art: "extern",
+    vorname,
+    nachname,
+    strasse,
+    plz,
+    ort,
+    geburtsdatum,
+    iban,
+    eintritt,
+    austritt,
+    krankenkasse,
+    krankenkasseBetriebsnummer,
+  };
 }

@@ -15,7 +15,7 @@ import { type Employee, LohnError } from "./employees.ts";
  * @haben/core), auf den letzten Tag des Monats. Bezahlt wird im Bankabgleich gegen dieselben Verbindlichkeiten. Haben
  * meldet für externe Monate nichts: keine Lohnsteuer-Anmeldung, kein Lohnkonto, keine Bescheinigung.
  *
- * Je Mitarbeiter und Monat gibt es entweder eine Abrechnung von Haben oder externe (Trigger aus 0475). Beide Wege sperren
+ * Je Mitarbeiter und Monat gibt es entweder eine Abrechnung von Haben oder externe (Datenbank-Trigger). Beide Wege sperren
  * vorher den Mitarbeiter, damit zwei gleichzeitige Anfragen nicht beide durchkommen.
  */
 

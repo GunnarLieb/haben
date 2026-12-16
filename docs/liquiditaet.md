@@ -76,6 +76,7 @@ Rechnest du den Lohn extern ab und buchst ihn als Beleg, stell **Aus** ein, sons
 Es zählt die Auszahlung an die Beschäftigten (SKR03 1740, SKR04 3720). Dabei gilt:
 
 - Für einen Monat mit Abrechnung zählt ihr Betrag, auch für einen mit gebuchtem laufendem Lohn eines Lohnbüros; dessen Zahltag ist das Monatsende. Ohne Abrechnung rechnet Haben den Monat aus den Stammdaten; geht das nicht, etwa weil die Werte des neuen Jahres noch fehlen oder kein Monatsgehalt eingetragen ist, schreibt es die letzte Abrechnung mit dem Monatsgehalt oder den letzten extern gebuchten laufenden Lohn fort.
+- Frühere interne Festschreibungen der Stufe C zählen nur im abgerechneten Monat. Haben schreibt diese Beträge nicht fort.
 - Der Zahltag ist der des Lohnlaufs im Monat, sonst der nach dem Muster der letzten drei Läufe, an einem Wochenende oder Feiertag der Werktag davor. Ohne einen Lauf kennt Haben keinen Zahltag und zeigt nichts.
 - Was schon bezahlt ist, sieht Haben am Saldo der Lohnverbindlichkeit. Ist ein Zahltag vorbei, steht der offene Teil überfällig (nur nach dem ersten Bankumsatz); älteres Offenes, etwa aus der Eröffnung, steht als „Löhne aus früheren Zeiträumen“ heute.
 - Ein Monat ohne Abrechnung, dessen Zahltag vorbei ist, fällt weg.

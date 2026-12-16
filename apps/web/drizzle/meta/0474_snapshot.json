@@ -1,5 +1,5 @@
 {
-  "id": "1cd824d0-ced5-47c3-8736-8472515d3b05",
+  "id": "ccee45f8-8537-4549-8c5c-14fa80560296",
   "prevId": "5e1b59c8-e45e-4420-8f71-d19ff44b683d",
   "version": "7",
   "dialect": "postgresql",
@@ -6303,7 +6303,19 @@
           "name": "order_confirmation_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "contact_id": {
+          "name": "contact_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recipient": {
+          "name": "recipient",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "replaces_id": {
           "name": "replaces_id",
@@ -6436,6 +6448,19 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "delivery_note_drafts_contact_id_contacts_id_fk": {
+          "name": "delivery_note_drafts_contact_id_contacts_id_fk",
+          "tableFrom": "delivery_note_drafts",
+          "tableTo": "contacts",
+          "columnsFrom": [
+            "contact_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "delivery_note_drafts_replaces_id_delivery_notes_id_fk": {
           "name": "delivery_note_drafts_replaces_id_delivery_notes_id_fk",
           "tableFrom": "delivery_note_drafts",
@@ -6454,6 +6479,14 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "delivery_note_drafts_recipient_frei": {
+          "name": "delivery_note_drafts_recipient_frei",
+          "value": "\"delivery_note_drafts\".\"order_confirmation_id\" is null or (\"delivery_note_drafts\".\"contact_id\" is null and \"delivery_note_drafts\".\"recipient\" is null)"
+        },
+        "delivery_note_drafts_recipient_einer": {
+          "name": "delivery_note_drafts_recipient_einer",
+          "value": "\"delivery_note_drafts\".\"contact_id\" is null or \"delivery_note_drafts\".\"recipient\" is null"
+        },
         "delivery_note_drafts_external_ref_pair": {
           "name": "delivery_note_drafts_external_ref_pair",
           "value": "(\"delivery_note_drafts\".\"external_source\" is null) = (\"delivery_note_drafts\".\"external_id\" is null)"
@@ -6506,7 +6539,7 @@
           "name": "order_confirmation_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "replaces_id": {
           "name": "replaces_id",
@@ -9544,269 +9577,6 @@
         "external_imports_target": {
           "name": "external_imports_target",
           "value": "(\"external_imports\".\"kind\" = 'invoice' and \"external_imports\".\"voucher_id\" is not null and \"external_imports\".\"order_document_id\" is null and \"external_imports\".\"entry_id\" is null)\n      or (\"external_imports\".\"kind\" = 'quote' and \"external_imports\".\"order_document_id\" is not null and \"external_imports\".\"voucher_id\" is null and \"external_imports\".\"entry_id\" is null)\n      or (\"external_imports\".\"kind\" = 'journal' and \"external_imports\".\"entry_id\" is not null and \"external_imports\".\"voucher_id\" is null and \"external_imports\".\"order_document_id\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.external_payslip_cancellations": {
-      "name": "external_payslip_cancellations",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "external_payslip_id": {
-          "name": "external_payslip_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "date": {
-          "name": "date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "external_payslip_cancellations_external_payslip_id_external_payslips_id_fk": {
-          "name": "external_payslip_cancellations_external_payslip_id_external_payslips_id_fk",
-          "tableFrom": "external_payslip_cancellations",
-          "tableTo": "external_payslips",
-          "columnsFrom": [
-            "external_payslip_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "external_payslip_cancellations_external_payslip_id_unique": {
-          "name": "external_payslip_cancellations_external_payslip_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "external_payslip_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.external_payslips": {
-      "name": "external_payslips",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "employee_id": {
-          "name": "employee_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "year": {
-          "name": "year",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "month": {
-          "name": "month",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bezug": {
-          "name": "bezug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "art": {
-          "name": "art",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "brutto": {
-          "name": "brutto",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lohnsteuer": {
-          "name": "lohnsteuer",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "soli": {
-          "name": "soli",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kirchensteuer": {
-          "name": "kirchensteuer",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sv_arbeitnehmer": {
-          "name": "sv_arbeitnehmer",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sv_arbeitgeber": {
-          "name": "sv_arbeitgeber",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pauschsteuer": {
-          "name": "pauschsteuer",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "auszahlung": {
-          "name": "auszahlung",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sha256": {
-          "name": "sha256",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "filename": {
-          "name": "filename",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mime_type": {
-          "name": "mime_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "size": {
-          "name": "size",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notiz": {
-          "name": "notiz",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "external_payslips_employee_month": {
-          "name": "external_payslips_employee_month",
-          "columns": [
-            {
-              "expression": "employee_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "year",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "month",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "external_payslips_employee_id_employees_id_fk": {
-          "name": "external_payslips_employee_id_employees_id_fk",
-          "tableFrom": "external_payslips",
-          "tableTo": "employees",
-          "columnsFrom": [
-            "employee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "external_payslips_month_range": {
-          "name": "external_payslips_month_range",
-          "value": "\"external_payslips\".\"month\" between 1 and 12"
-        },
-        "external_payslips_bezug": {
-          "name": "external_payslips_bezug",
-          "value": "\"external_payslips\".\"bezug\" in ('laufend', 'sonstig')"
-        },
-        "external_payslips_art": {
-          "name": "external_payslips_art",
-          "value": "\"external_payslips\".\"art\" in ('ggf', 'minijob', 'beschaeftigt')"
-        },
-        "external_payslips_betraege": {
-          "name": "external_payslips_betraege",
-          "value": "\"external_payslips\".\"brutto\" > 0 and \"external_payslips\".\"lohnsteuer\" >= 0 and \"external_payslips\".\"soli\" >= 0 and \"external_payslips\".\"kirchensteuer\" >= 0 and \"external_payslips\".\"sv_arbeitnehmer\" >= 0 and \"external_payslips\".\"sv_arbeitgeber\" >= \"external_payslips\".\"pauschsteuer\" and \"external_payslips\".\"pauschsteuer\" >= 0 and \"external_payslips\".\"auszahlung\" >= 0"
         }
       },
       "isRLSEnabled": false

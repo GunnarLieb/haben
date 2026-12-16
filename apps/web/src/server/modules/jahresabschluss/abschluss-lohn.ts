@@ -2,7 +2,7 @@ import { type Bundesland, MONTHS, monatsgrenzen } from "@haben/core";
 import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
-import { berechne, externeImJahr, gebuchteAbrechnungen, type Employee } from "../lohn/index.ts";
+import { berechne, externeImJahr, gebuchteAbrechnungen, ohneAlteEntwuerfe, type Employee } from "../lohn/index.ts";
 import type { AbschlussHinweis } from "./abschluss.ts";
 
 type Abrechnung = { year: number; month: number; lockedAt: Date | null; storno: string | null; gebucht: boolean };
@@ -34,7 +34,7 @@ function vermerkHinweis(name: string, v: LohnVermerk, monate: string[]): Abschlu
 
 /**
  * Entscheidung in #2120: https://github.com/Speicherstadt/haben/issues/2120#issuecomment-7258177268. Ein Monat mit
- * gebuchtem externem laufendem Lohn (#2159) ist erledigt; eine Abrechnung von Haben kann es daneben nicht geben (Trigger 0475).
+ * gebuchtem externem laufendem Lohn (#2159) ist erledigt; eine Abrechnung von Haben kann es daneben nicht geben (Datenbank-Trigger).
  * Ein extern gebuchter sonstiger Bezug allein erledigt den Monat nicht: Haben kann ihn daneben nicht selbst rechnen, also
  * fehlt im Beschäftigungsmonat ohne Vermerk der laufende Lohn des Lohnbüros.
  */
@@ -146,6 +146,7 @@ export async function lohnAbschlussHinweise(year: number, land: Bundesland | nul
     .where(
       and(
         lte(p.year, year),
+        ohneAlteEntwuerfe(),
         inArray(
           p.employeeId,
           employees.map((e) => e.id),

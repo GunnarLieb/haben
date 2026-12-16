@@ -2,7 +2,6 @@ import {
   type Bundesland,
   einzugsstelle,
   LOHN_KONTEN,
-  MINIJOB_ZENTRALE,
   monatsgrenzen,
   type Cents,
   type LohnAnteil,
@@ -16,7 +15,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { gebuchteAbrechnungen, lohnverbindlichkeitSaldo, ohneAlteEntwuerfe } from "./buchung.ts";
 import { turnusDesJahres } from "./anmeldung-turnus.ts";
 import { hasEmployees } from "./employees.ts";
-import { externeFuerVorschau } from "./extern.ts";
+import { externeFuerVorschau, stelleFuer } from "./extern.ts";
 import { berechne } from "./payroll.ts";
 
 /*
@@ -112,12 +111,6 @@ type Abrechnung = Awaited<ReturnType<typeof abrechnungenOhneStorno>>[number];
 type Extern = Awaited<ReturnType<typeof externeFuerVorschau>>[number];
 type Mitarbeiter = typeof schema.employees.$inferSelect;
 
-function stelleFuer(e: Mitarbeiter, art = e.art): LohnAnteil["einzugsstelle"] {
-  if (art === "ggf") return null;
-  if (art === "minijob") return MINIJOB_ZENTRALE;
-  return { art: "krankenkasse", name: e.krankenkasse, betriebsnummer: e.krankenkasseBetriebsnummer };
-}
-
 /**
  * Ein ganzer Monat ohne Abrechnung: aus den Stammdaten gerechnet, sonst die letzte Abrechnung mit dem regulären
  * Monatsgehalt oder der letzte extern gebuchte laufende Lohn fortgeschrieben (eine mit anderem Entgelt, etwa einer
@@ -191,9 +184,7 @@ export async function lohnVorschau(heute: string, bis: string): Promise<LohnVors
         : einzugsstelle(a.mitarbeiter),
   }));
   // Extern gebucht (#2159) wie eine gebuchte Abrechnung, damit der Saldo ihr gehört; Zahltag ist das Buchungsdatum
-  const mitarbeiter = new Map(employees.map((e) => [e.id, e]));
   for (const x of externe) {
-    const e = mitarbeiter.get(x.employeeId);
     anteile.push({
       jahr: x.jahr,
       monat: x.monat,
@@ -202,7 +193,7 @@ export async function lohnVorschau(heute: string, bis: string): Promise<LohnVors
       zahltag: monatsgrenzen(x.jahr, x.monat).letzter,
       lohnsteuer: x.lohnsteuer,
       sozialversicherung: x.sozialversicherung,
-      einzugsstelle: e ? stelleFuer(e, x.art) : null,
+      einzugsstelle: x.einzugsstelle,
     });
   }
   const externLaufend = (id: string, jahr: number, monat: number) =>

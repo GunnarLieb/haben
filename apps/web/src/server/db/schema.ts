@@ -1,4 +1,4 @@
-import type { Uebergangskorrektur, Allocation, Gesellschafterbeschluss, KommunikationEintrag } from "@haben/core";
+import type { Uebergangskorrektur, Allocation, Einzugsstelle, Gesellschafterbeschluss, KommunikationEintrag } from "@haben/core";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -6101,6 +6101,8 @@ export const externalPayslips = pgTable(
     bezug: text("bezug", { enum: ["laufend", "sonstig"] }).notNull(),
     /** Beschäftigungsart beim Buchen; sie bestimmt die Konten */
     art: text("art", { enum: Object.keys(BESCHAEFTIGUNGSARTEN) as [Beschaeftigungsart, ...Beschaeftigungsart[]] }).notNull(),
+    /** Einzugsstelle beim Buchen, auch nach einem Kassenwechsel */
+    einzugsstelle: jsonb("einzugsstelle").$type<Einzugsstelle>(),
     brutto: bigint("brutto", { mode: "number" }).$type<Cents>().notNull(),
     lohnsteuer: bigint("lohnsteuer", { mode: "number" }).$type<Cents>().notNull(),
     soli: bigint("soli", { mode: "number" }).$type<Cents>().notNull(),

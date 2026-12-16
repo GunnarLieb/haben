@@ -14,6 +14,7 @@ CREATE TABLE "external_payslips" (
 	"month" smallint NOT NULL,
 	"bezug" text NOT NULL,
 	"art" text NOT NULL,
+	"einzugsstelle" jsonb,
 	"brutto" bigint NOT NULL,
 	"lohnsteuer" bigint NOT NULL,
 	"soli" bigint NOT NULL,

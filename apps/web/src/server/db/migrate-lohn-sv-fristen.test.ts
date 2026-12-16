@@ -28,7 +28,7 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal nach Wechsel von B zu C vor de
         svNummer: "12120480m131",
       });
       const heute = "2026-10-21";
-      // Vor 0508 gibt es noch keine externen Abrechnungen. Nur für den Lohnlauf vor dem Update ausblenden.
+      // Vor dem Update gibt es noch keine externen Abrechnungen. Nur für den alten Lohnlauf ausblenden.
       const extern = vi.spyOn(await import("../modules/lohn/extern.ts"), "externeImMonat").mockResolvedValueOnce([]);
       await lohn.abrechnen("test", { year: 2026, month: 10, zahltag: "2026-10-28" });
       extern.mockRestore();

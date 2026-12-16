@@ -1,4 +1,4 @@
-import { externeLohnBuchung, inCents, monatsgrenzen, monatsname, monthOfDate } from "@haben/core";
+import { MINIJOB_ZENTRALE, type Einzugsstelle, externeLohnBuchung, inCents, monatsgrenzen, monatsname, monthOfDate } from "@haben/core";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -116,6 +116,12 @@ async function monatGesperrt(tx: Tx, e: Employee, year: number, month: number, b
   return null;
 }
 
+export function stelleFuer(e: Employee): Einzugsstelle | null {
+  if (e.art === "ggf") return null;
+  if (e.art === "minijob") return MINIJOB_ZENTRALE;
+  return { art: "krankenkasse", name: e.krankenkasse, betriebsnummer: e.krankenkasseBetriebsnummer };
+}
+
 /** Bucht eine externe Abrechnung mit ihrer Datei; gibt ihre id zurück */
 export async function bucheExterneAbrechnung(actor: string, input: z.input<typeof externeAbrechnungSchema>, datei: ExterneDatei): Promise<string> {
   const { employeeId, monat, bezug, notiz, ...betraege } = externeAbrechnungSchema.parse(input);
@@ -142,6 +148,7 @@ export async function bucheExterneAbrechnung(actor: string, input: z.input<typeo
         month,
         bezug,
         art: e.art,
+        einzugsstelle: stelleFuer(e),
         ...betraege,
         sha256,
         filename: dateiname(datei.filename),
@@ -239,6 +246,7 @@ export function externeFuerVorschau() {
     .select({
       employeeId: x.employeeId,
       art: x.art,
+      einzugsstelle: x.einzugsstelle,
       jahr: x.year,
       monat: x.month,
       bezug: x.bezug,

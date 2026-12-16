@@ -75,7 +75,7 @@ describe.skipIf(!testDatabaseUrl)("Migration: Lohn Stufe C im Bestand (Postgres)
       art: "minijob",
       monatsgehalt: 52000,
     });
-    // Vor 0508 gibt es noch keine externen Abrechnungen. Nur für den Lohnlauf vor dem Update ausblenden.
+    // Vor dem Update gibt es noch keine externen Abrechnungen. Nur für den alten Lohnlauf ausblenden.
     const extern = vi.spyOn(await import("../modules/lohn/extern.ts"), "externeImMonat").mockResolvedValueOnce([]);
     await lohn.abrechnen("test", { year: 2026, month: 2, zahltag: "2026-02-26" });
     extern.mockRestore();

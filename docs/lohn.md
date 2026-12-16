@@ -37,7 +37,7 @@ Nicht unterstützt sind:
 - ein Zuschuss zur privaten Krankenversicherung des Geschäftsführers,
 - Minijobs mit Lohnsteuer nach den ELStAM und im Privathaushalt.
 
-Rechnet für solche Fälle ein Lohnbüro oder die Kanzlei, buchst du dessen Abrechnung in Haben ([Extern abgerechnet](#extern-abgerechnet)).
+Entspricht die Auszahlung dem Netto, kannst du die [Abrechnung des Lohnbüros buchen](#extern-abgerechnet).
 
 Kirchensteuer rechnet Haben für die Merkmale ev, rk, lt, rf und ak, mit 8 % in Baden-Württemberg und Bayern, sonst 9 %; maßgeblich ist das Bundesland in den [Firmendaten](einrichtung.md#firmendaten).
 
@@ -71,7 +71,7 @@ Im [Jahresabschluss](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug) der GmbH und
 - Ohne gültige Abrechnung in Haben sperren sie nicht; stattdessen steht ein Hinweis mit dem Vermerk unter **Offene Punkte**, beim Grund „extern“ mit dem Zusatz „in Haben nicht gebucht“.
 - Ein bearbeitbarer Entwurf oder eine ungebuchte Abrechnung im Zeitraum sperrt weiter.
 - Ist der laufende Lohn aus der Abrechnung des Lohnbüros gebucht ([Extern abgerechnet](#extern-abgerechnet)), ist der Monat auch ohne Vermerk erledigt; der Hinweis nennt ihn dann „extern abgerechnet und gebucht“.
-- Ist nur ein sonstiger Bezug gebucht, sperrt der Beschäftigungsmonat bis zur Buchung des laufenden Lohns oder einem passenden Vermerk.
+- Ist nur ein sonstiger Bezug gebucht, sperrt der Beschäftigungsmonat, bis du den laufenden Lohn buchst oder einen passenden Vermerk setzt. Bei einem Gesellschafter-Geschäftsführer ohne Monatsgehalt genügt die Tantieme allein.
 
 ## Monat abrechnen
 
@@ -123,14 +123,14 @@ Rechnet ein Lohnbüro, die Kanzlei oder ein anderes Lohnprogramm einen Monat ab,
 2. Die Beträge eintragen, wie sie auf der Abrechnung stehen: Brutto, Lohnsteuer, Soli, Kirchensteuer, den Anteil des Beschäftigten zur Sozialversicherung, den Aufwand des Arbeitgebers (Anteile und Umlagen wie im Beitragsnachweis, im Minijob mit Pauschsteuer) und die Auszahlung. Beim Gesellschafter-Geschäftsführer fehlen die Felder zur Sozialversicherung; die Pauschsteuer gibt es nur im Minijob.
 3. Die Abrechnung als PDF oder Bild anhängen. Sie ist der Beleg der Buchung und lässt sich in der Liste öffnen.
 
-Haben rechnet nichts nach. Es prüft nur, dass Brutto minus Steuern und Anteil des Beschäftigten die Auszahlung ergibt. Abzüge oder Zuschläge nach dem Netto, etwa ein Sachbezug für den Dienstwagen, ein Vorschuss oder ein Zuschuss zur Krankenversicherung, bucht Haben noch nicht; eine solche Abrechnung lehnt es ab ([#3052](https://github.com/Speicherstadt/haben/issues/3052)).
+Haben rechnet nichts nach. Es prüft, dass Brutto minus Steuern und Anteil des Beschäftigten die Auszahlung ergibt. Abzüge oder Zuschläge nach dem Netto, etwa ein Sachbezug für den Dienstwagen, ein Vorschuss oder ein Zuschuss zur Krankenversicherung, bucht Haben noch nicht; eine solche Abrechnung lehnt es ab ([#3052](https://github.com/Speicherstadt/haben/issues/3052)).
 
-Gebucht wird wie eine eigene Abrechnung ([Buchung](#buchung)) auf den letzten Tag des Monats, im Buchungstext mit „(extern abgerechnet)“. Die Zahlungen ordnest du danach im Bankabgleich zu. Ein sonstiger Bezug geht auf dasselbe Lohnkonto wie der laufende Lohn.
+Gebucht wird wie eine eigene Abrechnung ([Buchung](#buchung)) auf den letzten Tag des Monats, im Buchungstext mit „(extern abgerechnet)“. Die Zahlungen ordnest du danach im Bankabgleich zu. Ein sonstiger Bezug geht auf dasselbe Aufwandskonto wie der laufende Lohn. Ist der Aufwand für eine Tantieme bereits gebucht, kläre die Verrechnung mit der Steuerberatung, bevor du sie hier erfasst.
 
-- **Entweder Haben oder extern:** Eine Festschreibung oder ein bearbeitbarer Entwurf sperrt die externe Buchung. Neben einem alten Entwurf der Stufe C kannst du die Abrechnung des Lohnbüros buchen. Der Entwurf bleibt unverändert. **Monat abrechnen** lässt extern gebuchte Monate aus. Laufenden Lohn gibt es extern einmal je Monat, sonstige Bezüge daneben beliebig. Ist im Monat extern nur ein sonstiger Bezug gebucht, zeigt die Monatsübersicht während der Beschäftigung den fehlenden laufenden Lohn an. Buche ihn ebenfalls extern.
+- **Entweder Haben oder extern:** Eine Festschreibung oder ein bearbeitbarer Entwurf sperrt die externe Buchung. Neben einem alten Entwurf der Stufe C kannst du die Abrechnung des Lohnbüros buchen. Der Entwurf bleibt unverändert. **Monat abrechnen** lässt extern gebuchte Monate aus. Laufenden Lohn gibt es extern einmal je Monat, sonstige Bezüge daneben beliebig. Fehlt der laufende Lohn, weist die Monatsübersicht darauf hin. Buche ihn ebenfalls extern.
 - **Storno:** Eine falsche externe Abrechnung stornierst du in der Liste. Haben bucht am selben Tag gegen und lässt sie mit dem Vermerk „Storniert“ stehen. Danach kannst du die externe Buchung erneut erfassen. Bei Stufe A und B ist eine interne Abrechnung möglich, sobald der Monat keine aktive externe Buchung mehr hat.
 - **Abgeschlossenes Jahr:** Dort bucht Haben nichts mehr, auch keine externe Abrechnung.
-- **Nur gebucht:** Für extern gebuchte Monate führt Haben kein Lohnkonto, gibt keine Lohnsteuer-Anmeldung ab und erstellt weder Meldungen noch Lohnsteuerbescheinigung; das macht das Lohnbüro.
+- **Nur gebucht:** Extern gebuchte Beträge gehen weder ins Lohnkonto noch in die Lohnsteuer-Anmeldung, die Lohnsteuerbescheinigung oder die SV-Meldungen von Haben ein. Rechnen Haben und ein Lohnbüro im selben Zeitraum ab, enthält die Anmeldung in Haben nur die internen Beträge. Kläre vor dem Senden mit der Steuerberatung, wer die Gesamtsumme meldet.
 - **Liquiditätsvorschau:** Eine gebuchte externe Abrechnung zählt dort wie eine gebuchte eigene, mit dem Monatsende als Zahltag ([Löhne, Lohnsteuer und Beiträge](liquiditaet.md#löhne-lohnsteuer-und-beiträge)).
 
 ## Buchung
@@ -143,7 +143,7 @@ Beim Festschreiben bucht Haben den Aufwand des Monats an die Verbindlichkeiten g
 - „Lohnsteuer-Anmeldung (Zahlung oder Erstattung)“,
 - „SV-Beiträge an Krankenkasse oder Minijob-Zentrale“.
 
-Die Zuordnung bucht die Verbindlichkeit an Bank. Das geht erst, wenn es eine festgeschriebene oder eine [extern gebuchte](#extern-abgerechnet) Abrechnung gibt. Ein Ausgang geht höchstens über den offenen Betrag, ein Eingang höchstens über eine Überzahlung auf dem Konto. Was offen ist und an den nächsten Zahltagen kommt, zeigt die [Liquiditätsvorschau](liquiditaet.md#liquiditätsvorschau).
+Die Zuordnung bucht die Verbindlichkeit an Bank. Ein Ausgang geht höchstens über den offenen Betrag, ein Eingang höchstens über eine Überzahlung auf dem Konto. Was offen ist und an den nächsten Zahltagen kommt, zeigt die [Liquiditätsvorschau](liquiditaet.md#liquiditätsvorschau).
 
 **Nebenbuch:** Die Lohnkonten (Aufwand und Verbindlichkeiten) bebucht nur die Lohnabrechnung; eine [manuelle Buchung](buchhaltung.md#manuelle-und-freie-buchungen) darauf lehnt Haben ab. Ausnahme ist die Eröffnung: Offene Lohnverbindlichkeiten aus der bisherigen Buchhaltung, etwa die Lohnsteuer für Dezember, übernimmst du dort und bezahlst sie im neuen Jahr über die Bank.
 
@@ -171,7 +171,7 @@ Der Zeitraum richtet sich nach der Lohnsteuer des Vorjahres (§ 41a Abs. 2 EStG)
 
 Die Pauschsteuer im Minijob zählt dabei nicht mit; sie geht an die Minijob-Zentrale.
 
-- **Vorschlag:** Haben schlägt den Zeitraum vor und nennt den Grund. Bestand der Betrieb nicht das ganze Vorjahr, rechnet es die Lohnsteuer auf ein Jahr um (§ 41a Abs. 2 Satz 3 und 4 EStG); ohne Grundlage gilt der Kalendermonat (§ 41a Abs. 2 Satz 1 EStG).
+- **Vorschlag:** Für den Vorschlag zählt auch die Lohnsteuer der gebuchten, nicht stornierten externen Abrechnungen. Bestand der Betrieb nicht das ganze Vorjahr, rechnet es die Lohnsteuer auf ein Jahr um (§ 41a Abs. 2 Satz 3 und 4 EStG); ohne Grundlage gilt der Kalendermonat (§ 41a Abs. 2 Satz 1 EStG).
 - **Festlegen:** Maßgeblich ist, was das Finanzamt festlegt: Unter **Anmeldungszeitraum** stellst du ihn je Jahr ein. Passt eine schon gesendete Anmeldung nicht zum neuen Zeitraum, lehnt Haben die Änderung ab.
 
 ### Was in die Anmeldung geht

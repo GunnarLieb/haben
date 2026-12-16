@@ -78,7 +78,7 @@ Es zählt die Auszahlung an die Beschäftigten (SKR03 1740, SKR04 3720). Dabei g
 - Für abgerechnete Monate zählt der Betrag der Abrechnung. Bei einer externen Buchung gilt das Monatsende als Zahltag.
 - Fehlt der laufende Lohn, rechnet Haben bei Geschäftsführern und Minijobs aus den Stammdaten. Geht das nicht, übernimmt die Vorschau den letzten passenden Monatsbetrag. Bei ausschließlich externer Abrechnung kommt dafür nur extern gebuchter laufender Lohn infrage.
 - Frühere interne Festschreibungen der Stufe C zählen nur im abgerechneten Monat. Haben schreibt diese Beträge nicht fort.
-- Der Zahltag ist der des Lohnlaufs im Monat, sonst der nach dem Muster der letzten drei Läufe, an einem Wochenende oder Feiertag der Werktag davor. Ohne einen Lauf kennt Haben keinen Zahltag und zeigt nichts.
+- Der Zahltag ist der des Lohnlaufs im Monat, sonst der nach dem Muster der letzten drei Läufe, an einem Wochenende oder Feiertag der Werktag davor. Ohne einen Lauf kann Haben den Zahltag für fehlende Abrechnungen nicht schätzen.
 - Was schon bezahlt ist, sieht Haben am Saldo der Lohnverbindlichkeit. Ist ein Zahltag vorbei, steht der offene Teil überfällig (nur nach dem ersten Bankumsatz); älteres Offenes, etwa aus der Eröffnung, steht als „Löhne aus früheren Zeiträumen“ heute.
 - Ein Monat ohne Abrechnung, dessen Zahltag vorbei ist, fällt weg.
 - Ein Eintritt oder Austritt im Lauf eines Monats und ein Monat, den Haben weder rechnen noch fortschreiben kann, stehen als Hinweis oben statt als Posten.

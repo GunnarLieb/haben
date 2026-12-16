@@ -26,6 +26,12 @@ describe("Prüfung des Mitarbeiterformulars", () => {
     expect(Object.values(fehler).filter(Boolean)).toEqual([]);
   });
 
+  it.each(["minijob", "ggf"] as const)("übernimmt nach dem Wechsel von extern zu %s keine verdeckte Krankenkasse", (art) => {
+    const { werte, fehler } = pruefen({ art, krankenkasse: "Beispiel", krankenkasseBetriebsnummer: "12" });
+    expect(fehler.krankenkasseBetriebsnummer).toBeNull();
+    expect(werte).toMatchObject({ krankenkasse: "", krankenkasseBetriebsnummer: "" });
+  });
+
   it("nimmt gültige Angaben an", () => {
     const { fehler, werte } = pruefen();
     expect(Object.values(fehler).every((f) => f === null)).toBe(true);

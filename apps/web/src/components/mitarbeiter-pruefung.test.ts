@@ -20,6 +20,12 @@ const fehlerVon = (aenderung: Partial<MitarbeiterWerte>, text: Partial<Texte> = 
 
 // #1277: statt der ersten Beanstandung unter dem Formular je Feld eine Meldung, Grenzen wie `employeeSchema` des Servers
 describe("Prüfung des Mitarbeiterformulars", () => {
+  it("verwirft beim Wechsel auf nur externe Abrechnung ausgeblendete Lohndaten und ihre Fehler", () => {
+    const { werte, fehler } = pruefen({ art: "extern", steuerId: "1", svNummer: "123" }, { monatsgehalt: "abc", kinderfreibetraege: "-1" });
+    expect(werte).toMatchObject({ art: "extern", monatsgehalt: 0, steuerId: "", svNummer: "" });
+    expect(Object.values(fehler).filter(Boolean)).toEqual([]);
+  });
+
   it("nimmt gültige Angaben an", () => {
     const { fehler, werte } = pruefen();
     expect(Object.values(fehler).every((f) => f === null)).toBe(true);

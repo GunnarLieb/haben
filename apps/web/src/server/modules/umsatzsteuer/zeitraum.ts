@@ -48,8 +48,8 @@ export async function loadFrequencies(q: Db | Tx = db): Promise<VatFrequencySett
 
 /** Erster Buchungsmonat (JJJJ-MM), ab dem Fristen zählen: davor war noch nichts in Haben; ohne Buchung der Monat von `today` (JJJJ-MM-TT) */
 export async function ersterBuchungsmonat(today: string, q: Db | Tx = db): Promise<string> {
-  const [first] = await q.select({ date: min(schema.journalEntries.date) }).from(schema.journalEntries);
-  return (first?.date ?? today).slice(0, 7);
+  const first = await ersteBuchung(q);
+  return (first.date ?? today).slice(0, 7);
 }
 
 /** Erster Buchungsmonat als Zeitraum, für `zeitraumZaehlt` und `zaehlendeZeitraeume` im Kern */

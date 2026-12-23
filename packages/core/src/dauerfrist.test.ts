@@ -163,6 +163,18 @@ describe("Monate mit Tätigkeit im Vorjahr (#2789)", () => {
     expect(monateMitTaetigkeit(2026, vorGruendung)).toBe(6);
   });
 
+  // Gründung am Monatsersten, die einzige frühere Voranmeldung für den Monat direkt davor: Ihre Vorauszahlung zählt in der
+  // Summe, also auch der Juni (Review Runde 2 #3879)
+  it("Voranmeldung für den Monat direkt vor der Gründung am Monatsersten: ab diesem Monat", () => {
+    expect(monateMitTaetigkeit(2026, { ...ohne, foundedOn: "2025-07-01", abgegeben: monate(2025, 6, 7) })).toBe(7);
+  });
+
+  // GmbH, gegründet am 03.03.2025, seit 01.01.2026 in Haben mit der Eröffnung aus der Schlussbilanz 2025: tätig war sie zehn
+  // angefangene Monate, nicht das ganze Vorjahr (§ 47 Abs. 2 UStDV, Review Runde 2 #3879)
+  it("Gründungsdatum im Vorjahr und Eröffnungsbuchung: ab dem Gründungsdatum", () => {
+    expect(monateMitTaetigkeit(2026, { ...ohne, foundedOn: "2025-03-03", ersteBuchung: "2026-01-01", eroeffnung: true })).toBe(10);
+  });
+
   it("Voranmeldung für das Quartal der Gründung: weiter ab dem Gründungsdatum", () => {
     const gruendung = { ...ohne, foundedOn: "2025-02-10" };
     expect(monateMitTaetigkeit(2026, { ...gruendung, abgegeben: monate(2025, 41, 42) })).toBe(11);

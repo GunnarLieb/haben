@@ -95,9 +95,9 @@ Beispiel: 39.000 € Vorauszahlungen und 5.000 € im Dezember abgezogen ergeben
 
 Die Tätigkeit beginnt mit dem **Gründungsdatum** aus den Firmendaten, nicht mit der ersten Buchung. Ohne Gründungsdatum zählt die erste Buchung, mit einer Eröffnungsbuchung das ganze Vorjahr.
 
-Unter dem Feld steht, aus wie vielen gesendeten Voranmeldungen die Summe stammt. Fehlen gesendete Voranmeldungen des Vorjahres ab dem Beginn der Tätigkeit, nennt Haben die Zeiträume und kennzeichnet den Vorschlag als unvollständig. Du hast zwei Wege:
+Unter dem Feld steht, aus wie vielen gesendeten Voranmeldungen die Summe stammt. Fehlen welche ab dem Beginn der Tätigkeit, nennt Haben die Zeiträume, und der Vorschlag ist unvollständig. Du hast zwei Wege:
 
-- **Senden oder [vermerken](#abgabe-außerhalb-von-haben-vermerken):** Dann zählen sie mit. Sind die Buchungen dazu nicht in Haben, etwa vor dem Wechsel zu Haben, trägst du die Kennzahlen vor dem Vermerk [von Hand](#werte-von-hand-ändern) ein.
+- **Senden oder [vermerken](#abgabe-außerhalb-von-haben-vermerken):** Dann zählen sie mit. Fehlen die Buchungen dazu, etwa vor dem Wechsel zu Haben, trägst du die Kennzahlen vor dem Vermerk [von Hand](#werte-von-hand-ändern) ein.
 - **Betrag selbst eintragen:** mit den Vorauszahlungen der fehlenden Zeiträume.
 
 Im ersten Jahr der Tätigkeit zählen die zu erwartenden Vorauszahlungen dieses Jahres (§ 47 Abs. 3 UStDV); die kennt Haben nicht, dann gibt es keinen Vorschlag.

@@ -120,6 +120,20 @@ describe.skipIf(!testDatabaseUrl)("Vorschlag der Sondervorauszahlung (Postgres)"
     expect(await vorschlag(2026, "2025-07-01")).toMatchObject({ vorauszahlungen: 600_000, months: 9, periods: 8, betrag: 72_700, fehlend: monate(6) });
   }, 30_000);
 
+  // Konto im April mit einer Einlage eröffnet, tätig laut Gründungsdatum ab 01.07.2025. Haben führt April bis Juni trotzdem
+  // als offen, der Nutzer meldet dreimal 0 €. In der Summe steckt davon nichts: 12.000 € aus sechs Monaten mit Tätigkeit ×
+  // 12 / 6 = 24.000 €, davon ein Elftel 2.181 €, wie ohne die Nullmeldungen (§ 47 Abs. 2 UStDV, Review Runde 2 #3879).
+  it("Nullmeldungen vor dem Gründungsdatum: weiter hochgerechnet ab dem Gründungsdatum (SKR03, Ist)", async () => {
+    await firma("SKR03", "ist", "2025-07-01");
+    await ersteBuchung("2025-04-10", "SKR03");
+    expect(await zeitraum.aeltesterOffenerZeitraum("2025-07-05")).toEqual({ year: 2025, month: 4 });
+    for (let month = 7; month <= 12; month++) await gesendet(2025, month, 200_000);
+    const ohneNullmeldungen = { vorauszahlungen: 1_200_000, months: 6, betrag: 218_100, fehlend: [] };
+    expect(await vorschlag(2026, "2025-07-01")).toMatchObject(ohneNullmeldungen);
+    for (const month of [4, 5, 6]) await gesendet(2025, month, 0);
+    expect(await vorschlag(2026, "2025-07-01")).toMatchObject(ohneNullmeldungen);
+  }, 30_000);
+
   // Wechsel zu Haben zum 01.07.2025 ohne Gründungsdatum, die Voranmeldungen Januar bis Juni nachträglich vermerkt:
   // 12.000 € + 9.000 € = 21.000 €, davon ein Elftel 1.909 €. Mit sechs Monaten wären es 3.818 € (Selbstprüfung #3879).
   it("ohne Gründungsdatum, Voranmeldungen vor der ersten Buchung vermerkt: das ganze Vorjahr (SKR04, Soll)", async () => {

@@ -2,6 +2,7 @@ import type { Cents } from "./money.ts";
 import { dueDate, isQuarter, lastMonthOfPeriod, type VatPeriod } from "./period.ts";
 import type { Bundesland } from "./steuernummer.ts";
 import { filingPeriodsOfYear, zaehlendeZeitraeume, type VatFrequency, type VatFrequencySetting } from "./voranmeldungszeitraum.ts";
+import { kalenderjahr } from "./wirtschaftsjahr.ts";
 
 /*
  * Dauerfristverlängerung (§ 46–48 UStDV): Voranmeldung und Vorauszahlung einen Monat später. Wer monatlich abgibt,
@@ -108,7 +109,7 @@ export interface TaetigkeitsBeginn {
 export function monateMitTaetigkeit(year: number, { foundedOn, ersteBuchung, eroeffnung }: TaetigkeitsBeginn): number | null {
   const beginn = foundedOn ?? (eroeffnung ? null : ersteBuchung);
   if (beginn === null) return eroeffnung ? 12 : null;
-  const beginnJahr = Number(beginn.slice(0, 4));
+  const beginnJahr = kalenderjahr(beginn);
   if (beginnJahr >= year) return null;
   return beginnJahr === year - 1 ? 13 - Number(beginn.slice(5, 7)) : 12;
 }

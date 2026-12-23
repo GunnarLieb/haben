@@ -106,7 +106,7 @@ export async function kz39For(period: VatPeriod, q: Db | Tx = db): Promise<Cents
 }
 
 /** Summe der Vorauszahlungen eines Jahres: je Zeitraum die zuletzt gesendete Voranmeldung, mit dem Abzug in Kz 39 */
-async function vorauszahlungen(year: number): Promise<{ kz83: Cents; kz39: Cents; gesendet: VatPeriod[] }> {
+async function vorauszahlungen(year: number): Promise<{ kz83: Cents; kz39: Cents; gesendet: VatPeriod[]; mitBetrag: VatPeriod[] }> {
   const sent = await db
     .select({ month: schema.vatReturns.month, kz83: schema.vatReturns.kz83, kz39: schema.vatReturns.kz39 })
     .from(schema.vatReturns)
@@ -119,6 +119,7 @@ async function vorauszahlungen(year: number): Promise<{ kz83: Cents; kz39: Cents
     kz83: values.reduce((s, v) => s + v.kz83, 0),
     kz39: values.reduce((s, v) => s + v.kz39, 0),
     gesendet: [...latest.keys()].map((month) => ({ year, month })),
+    mitBetrag: [...latest].filter(([, v]) => v.kz83 !== 0 || v.kz39 !== 0).map(([month]) => ({ year, month })),
   };
 }
 
@@ -143,13 +144,17 @@ export async function sondervorauszahlungVorschlag(
   frequencies: readonly VatFrequencySetting[],
   foundedOn: string | null,
 ): Promise<SondervorauszahlungVorschlag | null> {
-  const [first, eroeffnungen, abgegeben] = await Promise.all([ersteBuchung(), activeOpenings(), abgegebeneZeitraeume()]);
+  const [first, eroeffnungen, alle, vorjahr] = await Promise.all([ersteBuchung(), activeOpenings(), abgegebeneZeitraeume(), vorauszahlungen(year - 1)]);
+  const { kz83, kz39, gesendet, mitBetrag } = vorjahr;
   // Einen älteren Betrieb übernimmt nur, wessen Bücher mit der Eröffnung beginnen: nicht eine stornierte und nicht die
   // Eröffnungsbilanz beim Wechsel von der EÜR zur Bilanz, sie steht nach den Buchungen, die Haben schon führt (Review #3879)
   const eroeffnung = eroeffnungen.some((o) => o.date === first.date);
+  // Das Gründungsdatum ist die Angabe des Nutzers zur Aufnahme der Tätigkeit: Eine Nullmeldung davor widerlegt sie nicht, nur
+  // eine Vorauszahlung, die in der Summe steckt. Ohne Gründungsdatum zählt jede Voranmeldung (Review Runde 2 #3879)
+  const abgegeben = foundedOn === null ? alle : mitBetrag;
   const months = monateMitTaetigkeit(year, { foundedOn, ersteBuchung: first.date, eroeffnung, abgegeben });
   if (months === null) return null;
-  const [{ kz83, kz39, gesendet }, kleinunternehmerAm] = await Promise.all([vorauszahlungen(year - 1), kleinunternehmerHistory()]);
+  const kleinunternehmerAm = await kleinunternehmerHistory();
   const fehlend = fehlendeVoranmeldungen(frequencies, year, months, gesendet, (m) => kleinunternehmerAm(lastDayOfMonth(m.year, m.month)));
   return {
     betrag: gesendet.length === 0 && fehlend.length > 0 ? null : sondervorauszahlung({ vorauszahlungen: kz83, angerechnet: kz39, months }),

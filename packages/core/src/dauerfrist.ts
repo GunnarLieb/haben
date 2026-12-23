@@ -97,7 +97,7 @@ export interface TaetigkeitsBeginn {
   ersteBuchung: string | null;
   /** Gibt es eine Eröffnungsbuchung? Sie übernimmt die Bestände eines älteren Betriebs */
   eroeffnung: boolean;
-  /** Zeiträume mit gesendeter oder vermerkter Voranmeldung, aus allen Jahren */
+  /** Zeiträume, deren Voranmeldung den Beginn vorziehen kann; mit Gründungsdatum nur die mit einer Vorauszahlung */
   abgegeben: readonly VatPeriod[];
 }
 

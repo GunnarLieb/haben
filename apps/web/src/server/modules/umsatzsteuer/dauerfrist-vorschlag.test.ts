@@ -131,6 +131,21 @@ describe.skipIf(!testDatabaseUrl)("Vorschlag der Sondervorauszahlung (Postgres)"
     expect(await vorschlag(2026, null)).toMatchObject({ months: 4, betrag: 300_000, fehlend: [] });
   }, 30_000);
 
+  // Eine neue GmbH bucht versehentlich eine Eröffnung und storniert sie. Einen älteren Betrieb gibt es nicht, also auch kein
+  // Vorjahr und keine fehlenden Voranmeldungen 2025 (§ 47 Abs. 3 UStDV, Review #3879).
+  it("ohne Gründungsdatum, Eröffnungsbuchung storniert: kein älterer Betrieb, kein Vorschlag (GmbH, SKR04, Soll)", async () => {
+    const { createManualEntry, reverseManualEntry } = await import("../buchhaltung/index.ts");
+    await firma("SKR04", "soll", null);
+    await sql`update company set rechtsform = 'gmbh'`;
+    const lines = [
+      { account: "1800", debit: 2_500_000, credit: 0 },
+      { account: "9000", debit: 0, credit: 2_500_000 },
+    ];
+    const id = await createManualEntry("test-user", { date: "2026-01-01", description: "Eröffnung", kind: "eroeffnung", lines }, "2026-02-01");
+    await reverseManualEntry("test-user", id, undefined, "2026-02-01");
+    expect(await vorschlag(2026, null)).toBeNull();
+  }, 30_000);
+
   it("Gründung im Jahr selbst: kein Vorschlag, es zählen die zu erwartenden Vorauszahlungen (§ 47 Abs. 3 UStDV)", async () => {
     await firma("SKR03", "soll", "2026-02-01");
     await ersteBuchung("2025-12-15", "SKR03");

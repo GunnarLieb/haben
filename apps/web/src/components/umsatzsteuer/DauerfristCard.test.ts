@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({ Link: () => null, useRouter: () => ({ invalidate: vi.fn() }) }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("../../server/functions/elster-klaerung.ts", () => ({ klaereElsterUebermittlung: vi.fn() }));
 vi.mock("../../server/functions/eric.ts", () => ({ getElsterAuftrag: vi.fn() }));
 vi.mock("../../server/functions/vat.ts", () => ({ saveVatDauerfrist: vi.fn(), submitVatDauerfrist: vi.fn() }));
 import { DauerfristCard } from "./DauerfristCard.tsx";
@@ -23,6 +24,7 @@ const karte = (vorschlag: Vorschlag) =>
         sent: false,
         vorschlag,
         submissions: [],
+        unklar: null,
       },
       setup: { certificate: null, herstellerIdConfigured: false, mode: "eric", companyIssues: [] },
     }),

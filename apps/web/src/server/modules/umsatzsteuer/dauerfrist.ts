@@ -25,7 +25,7 @@ import { activeOpenings } from "../buchhaltung/index.ts";
 import { PRODUKT_VERSION, uebermitteln, type ElsterVorgang } from "../elster/index.ts";
 import { companyIssueSentences, kleinunternehmerHistory, lastDayOfMonth, loadCompany } from "../stammdaten/index.ts";
 import { VatError } from "./vat.ts";
-import { ersteBuchung, loadFrequencies } from "./zeitraum.ts";
+import { abgegebeneZeitraeume, ersteBuchung, loadFrequencies } from "./zeitraum.ts";
 import { dauerfristEuerHinweis } from "./dauerfrist-euer-hinweis.ts";
 
 /*
@@ -123,7 +123,8 @@ async function vorauszahlungen(year: number): Promise<{ kz83: Cents; kz39: Cents
 }
 
 export interface SondervorauszahlungVorschlag {
-  betrag: Cents;
+  /** null, wenn Voranmeldungen fehlen und keine einzige da ist: 0 € wäre dann kein Vorschlag, sondern eine Lücke */
+  betrag: Cents | null;
   vorauszahlungen: Cents;
   angerechnet: Cents;
   months: number;
@@ -135,23 +136,23 @@ export interface SondervorauszahlungVorschlag {
 
 /**
  * Vorschlag nach § 47 UStDV aus den gesendeten Voranmeldungen des Vorjahres; null ohne Tätigkeit im Vorjahr. Die Monate
- * zählen ab dem Gründungsdatum (`monateMitTaetigkeit`), die fehlenden Voranmeldungen nach den Zeiträumen des Vorjahres.
+ * zählen ab dem Beginn der Tätigkeit (`monateMitTaetigkeit`), die fehlenden Voranmeldungen nach den Zeiträumen des Vorjahres.
  */
 export async function sondervorauszahlungVorschlag(
   year: number,
   frequencies: readonly VatFrequencySetting[],
   foundedOn: string | null,
 ): Promise<SondervorauszahlungVorschlag | null> {
-  const [first, eroeffnungen] = await Promise.all([ersteBuchung(), activeOpenings()]);
+  const [first, eroeffnungen, abgegeben] = await Promise.all([ersteBuchung(), activeOpenings(), abgegebeneZeitraeume()]);
   // Einen älteren Betrieb übernimmt nur, wessen Bücher mit der Eröffnung beginnen: nicht eine stornierte und nicht die
   // Eröffnungsbilanz beim Wechsel von der EÜR zur Bilanz, sie steht nach den Buchungen, die Haben schon führt (Review #3879)
   const eroeffnung = eroeffnungen.some((o) => o.date === first.date);
-  const months = monateMitTaetigkeit(year, { foundedOn, ersteBuchung: first.date, eroeffnung });
+  const months = monateMitTaetigkeit(year, { foundedOn, ersteBuchung: first.date, eroeffnung, abgegeben });
   if (months === null) return null;
   const [{ kz83, kz39, gesendet }, kleinunternehmerAm] = await Promise.all([vorauszahlungen(year - 1), kleinunternehmerHistory()]);
   const fehlend = fehlendeVoranmeldungen(frequencies, year, months, gesendet, (m) => kleinunternehmerAm(lastDayOfMonth(m.year, m.month)));
   return {
-    betrag: sondervorauszahlung({ vorauszahlungen: kz83, angerechnet: kz39, months }),
+    betrag: gesendet.length === 0 && fehlend.length > 0 ? null : sondervorauszahlung({ vorauszahlungen: kz83, angerechnet: kz39, months }),
     vorauszahlungen: kz83,
     angerechnet: kz39,
     months,

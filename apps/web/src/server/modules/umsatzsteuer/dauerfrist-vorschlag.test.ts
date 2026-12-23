@@ -109,6 +109,35 @@ describe.skipIf(!testDatabaseUrl)("Vorschlag der Sondervorauszahlung (Postgres)"
     });
   }, 30_000);
 
+  // Vorbereitung ab April mit Vorsteuer-Überschüssen, Gründungsdatum erst der 01.07.2025. Summe und Monate gelten für
+  // denselben Zeitraum, April bis Dezember: 12.000 € − 6.000 € = 6.000 € × 12 / 9 = 8.000 €, davon ein Elftel 727 €. Mit
+  // sechs Monaten wären es 1.090 € (§ 47 Abs. 2 Satz 1 UStDV, Selbstprüfung #3879).
+  it("Voranmeldungen vor dem Gründungsdatum: hochgerechnet ab der ersten Voranmeldung (SKR03, Ist)", async () => {
+    await firma("SKR03", "ist", "2025-07-01");
+    await ersteBuchung("2025-04-10", "SKR03");
+    for (const month of [4, 5]) await gesendet(2025, month, -300_000);
+    for (let month = 7; month <= 12; month++) await gesendet(2025, month, 200_000);
+    expect(await vorschlag(2026, "2025-07-01")).toMatchObject({ vorauszahlungen: 600_000, months: 9, periods: 8, betrag: 72_700, fehlend: monate(6) });
+  }, 30_000);
+
+  // Wechsel zu Haben zum 01.07.2025 ohne Gründungsdatum, die Voranmeldungen Januar bis Juni nachträglich vermerkt:
+  // 12.000 € + 9.000 € = 21.000 €, davon ein Elftel 1.909 €. Mit sechs Monaten wären es 3.818 € (Selbstprüfung #3879).
+  it("ohne Gründungsdatum, Voranmeldungen vor der ersten Buchung vermerkt: das ganze Vorjahr (SKR04, Soll)", async () => {
+    await firma("SKR04", "soll", null);
+    await ersteBuchung("2025-07-01", "SKR04");
+    for (let month = 1; month <= 6; month++) await gesendet(2025, month, 200_000);
+    for (let month = 7; month <= 12; month++) await gesendet(2025, month, 150_000);
+    expect(await vorschlag(2026, null)).toMatchObject({ vorauszahlungen: 2_100_000, months: 12, periods: 12, betrag: 190_900, fehlend: [] });
+  }, 30_000);
+
+  // Tätig seit 2019, in Haben ab 02.01.2026: Von 2025 ist keine Voranmeldung da. 0 € wäre kein Vorschlag, sondern eine
+  // Lücke; genannt werden nur die Zeiträume (Selbstprüfung #3879).
+  it("Wechsel zu Haben zum Jahresanfang, keine Voranmeldung des Vorjahres: kein Betrag, nur die Zeiträume", async () => {
+    await firma("SKR03", "soll", "2019-04-01");
+    await ersteBuchung("2026-01-02", "SKR03");
+    expect(await vorschlag(2026, "2019-04-01")).toMatchObject({ betrag: null, months: 12, periods: 0, fehlend: monate(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12) });
+  }, 30_000);
+
   it("ohne Gründungsdatum, mit Eröffnungsbuchung: ein älterer Betrieb, nicht hochgerechnet", async () => {
     await firma("SKR04", "ist", null);
     await ersteBuchung("2025-07-01", "SKR04", "eroeffnung");

@@ -24,13 +24,15 @@ function wholeEuros(value: string): number | null {
 /**
  * Wie der Vorschlag zustande kommt. Fehlen gesendete Voranmeldungen des Vorjahres, etwa die für Dezember, die mit der
  * Verlängerung erst mit der Sondervorauszahlung fällig ist, oder die vor dem Wechsel zu Haben, ist er unvollständig, und
- * die Karte nennt die Zeiträume (#2789).
+ * die Karte nennt die Zeiträume (#2789). Ist gar keine da, gibt es keinen Betrag, nur die Zeiträume.
  */
 function vorschlagHinweis(vorschlag: NonNullable<Overview["vorschlag"]>, year: number): string {
-  const hochgerechnet = vorschlag.months < 12 ? `, hochgerechnet von ${vorschlag.months} Monaten` : "";
-  const herkunft = `Vorschlag ${formatEuro(vorschlag.betrag)}: ein Elftel von ${formatEuro(vorschlag.vorauszahlungen)} Vorauszahlungen ${year - 1} zuzüglich ${formatEuro(vorschlag.angerechnet)} angerechneter Sondervorauszahlung${hochgerechnet} (aus ${vorschlag.periods} gesendeten Voranmeldungen).`;
-  if (vorschlag.fehlend.length === 0) return herkunft;
-  return `${herkunft} Unvollständig, ohne gesendete Voranmeldung: ${periodsLabel(vorschlag.fehlend)}. Sende oder vermerke sie, sonst trägst du den Betrag mit ihren Vorauszahlungen selbst ein.`;
+  const nachholen = `ohne gesendete Voranmeldung: ${periodsLabel(vorschlag.fehlend)}. Sende oder vermerke sie, sonst trägst du den Betrag mit ihren Vorauszahlungen selbst ein.`;
+  if (vorschlag.betrag === null) return `Kein Vorschlag, ${nachholen}`;
+  const hochgerechnet = vorschlag.months < 12 ? `, hochgerechnet von ${vorschlag.months === 1 ? "einem Monat" : `${vorschlag.months} Monaten`}` : "";
+  const anzahl = vorschlag.periods === 1 ? "einer gesendeten Voranmeldung" : `${vorschlag.periods} gesendeten Voranmeldungen`;
+  const herkunft = `Vorschlag ${formatEuro(vorschlag.betrag)}: ein Elftel von ${formatEuro(vorschlag.vorauszahlungen)} Vorauszahlungen ${year - 1} zuzüglich ${formatEuro(vorschlag.angerechnet)} angerechneter Sondervorauszahlung${hochgerechnet} (aus ${anzahl}).`;
+  return vorschlag.fehlend.length === 0 ? herkunft : `${herkunft} Unvollständig, ${nachholen}`;
 }
 
 /**

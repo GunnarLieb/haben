@@ -1,5 +1,5 @@
 import type { Cents } from "./money.ts";
-import { dueDate, isQuarter, lastMonthOfPeriod, type VatPeriod } from "./period.ts";
+import { dueDate, isQuarter, lastMonthOfPeriod, periodRange, type VatPeriod } from "./period.ts";
 import type { Bundesland } from "./steuernummer.ts";
 import { filingPeriodsOfYear, zaehlendeZeitraeume, type VatFrequency, type VatFrequencySetting } from "./voranmeldungszeitraum.ts";
 import { kalenderjahr } from "./wirtschaftsjahr.ts";
@@ -97,6 +97,8 @@ export interface TaetigkeitsBeginn {
   ersteBuchung: string | null;
   /** Gibt es eine Eröffnungsbuchung? Sie übernimmt die Bestände eines älteren Betriebs */
   eroeffnung: boolean;
+  /** Zeiträume mit gesendeter oder vermerkter Voranmeldung, aus allen Jahren */
+  abgegeben: readonly VatPeriod[];
 }
 
 /**
@@ -105,10 +107,17 @@ export interface TaetigkeitsBeginn {
  * die erste Buchung: Wer erst später bucht oder im Lauf des Jahres zu Haben wechselt, war vorher schon tätig (#2789).
  * Ohne Gründungsdatum die erste Buchung, außer eine Eröffnungsbuchung übernimmt einen älteren Betrieb (wie beim Vorschlag
  * für den Voranmeldungszeitraum); dann das ganze Jahr.
+ *
+ * Liegt der Zeitraum der ersten Voranmeldung ganz davor, beginnt die Tätigkeit mit ihm: Ihre Vorauszahlung zählt in der
+ * Summe, und hochgerechnet wird die „Summe der Vorauszahlungen dieses Zeitraums“ (§ 47 Abs. 2 Satz 1 UStDV). Eine frühere
+ * Buchung allein ändert nichts (Selbstprüfung #3879).
  */
-export function monateMitTaetigkeit(year: number, { foundedOn, ersteBuchung, eroeffnung }: TaetigkeitsBeginn): number | null {
-  const beginn = foundedOn ?? (eroeffnung ? null : ersteBuchung);
-  if (beginn === null) return eroeffnung ? 12 : null;
+export function monateMitTaetigkeit(year: number, { foundedOn, ersteBuchung, eroeffnung, abgegeben }: TaetigkeitsBeginn): number | null {
+  if (foundedOn === null && eroeffnung) return 12;
+  const angabe = foundedOn ?? ersteBuchung;
+  const ersteVoranmeldung = abgegeben.map(periodRange).toSorted((a, b) => a.start.localeCompare(b.start))[0];
+  const beginn = ersteVoranmeldung && (angabe === null || angabe >= ersteVoranmeldung.end) ? ersteVoranmeldung.start : angabe;
+  if (beginn === null) return null;
   const beginnJahr = kalenderjahr(beginn);
   if (beginnJahr >= year) return null;
   return beginnJahr === year - 1 ? 13 - Number(beginn.slice(5, 7)) : 12;

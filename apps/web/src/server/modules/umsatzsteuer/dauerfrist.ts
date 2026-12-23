@@ -21,6 +21,7 @@ import { buildDauerfristXml, type ElsterClient, type ElsterResult } from "@haben
 import { and, desc, eq, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { activeOpenings } from "../buchhaltung/index.ts";
 import { PRODUKT_VERSION, uebermitteln, type ElsterVorgang } from "../elster/index.ts";
 import { companyIssueSentences, kleinunternehmerHistory, lastDayOfMonth, loadCompany } from "../stammdaten/index.ts";
 import { VatError } from "./vat.ts";
@@ -141,8 +142,11 @@ export async function sondervorauszahlungVorschlag(
   frequencies: readonly VatFrequencySetting[],
   foundedOn: string | null,
 ): Promise<SondervorauszahlungVorschlag | null> {
-  const first = await ersteBuchung();
-  const months = monateMitTaetigkeit(year, { foundedOn, ersteBuchung: first.date, eroeffnung: first.eroeffnung });
+  const [first, eroeffnungen] = await Promise.all([ersteBuchung(), activeOpenings()]);
+  // Einen älteren Betrieb übernimmt nur, wessen Bücher mit der Eröffnung beginnen: nicht eine stornierte und nicht die
+  // Eröffnungsbilanz beim Wechsel von der EÜR zur Bilanz, sie steht nach den Buchungen, die Haben schon führt (Review #3879)
+  const eroeffnung = eroeffnungen.some((o) => o.date === first.date);
+  const months = monateMitTaetigkeit(year, { foundedOn, ersteBuchung: first.date, eroeffnung });
   if (months === null) return null;
   const [{ kz83, kz39, gesendet }, kleinunternehmerAm] = await Promise.all([vorauszahlungen(year - 1), kleinunternehmerHistory()]);
   const fehlend = fehlendeVoranmeldungen(frequencies, year, months, gesendet, (m) => kleinunternehmerAm(lastDayOfMonth(m.year, m.month)));

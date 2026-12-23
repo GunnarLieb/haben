@@ -28,7 +28,7 @@ describe.skipIf(!testDatabaseUrl)("Vorschlag der Sondervorauszahlung (Postgres)"
    */
   async function firma(kontenrahmen: "SKR03" | "SKR04", versteuerung: "ist" | "soll", foundedOn: string | null, kleinunternehmer = false) {
     await leeren(sql)`truncate vat_extension_submissions, vat_extensions, vat_frequencies, vat_return_submissions, vat_returns,
-      journal_lines, journal_entries, company, seals, audit_log, audit_chain cascade`;
+      accounting_transitions, year_closings, journal_lines, journal_entries, company, seals, audit_log, audit_chain cascade`;
     await sql`insert into company (id, name, steuernummer, bundesland, versteuerung, kontenrahmen, founded_on, kleinunternehmer)
       values (1, 'Testfirma', '198/113/10010', 'BY', ${versteuerung}, ${kontenrahmen}, ${foundedOn}, ${kleinunternehmer})`;
     await sql`insert into vat_frequencies (year, from_month, frequency) values (2025, 1, 'monatlich'), (2026, 1, 'monatlich')`;
@@ -114,6 +114,21 @@ describe.skipIf(!testDatabaseUrl)("Vorschlag der Sondervorauszahlung (Postgres)"
     await ersteBuchung("2025-07-01", "SKR04", "eroeffnung");
     for (let month = 7; month <= 12; month++) await gesendet(2025, month, 150_000);
     expect(await vorschlag(2026, null)).toMatchObject({ months: 12, betrag: 81_800, fehlend: monate(1, 2, 3, 4, 5, 6) });
+  }, 30_000);
+
+  // Wer zum Jahreswechsel von der EÜR zur Bilanz wechselt, eröffnet am 1. Januar auch Bücher, die Haben schon führt. Das ist
+  // kein übernommener älterer Betrieb: Tätig war er ab der ersten Buchung, vier angefangene Monate (§ 47 Abs. 2 UStDV).
+  // 11.000 € × 12 / 4 = 33.000 €, davon ein Elftel 3.000 €; mit zwölf Monaten wären es 1.000 € (Review #3879).
+  it("ohne Gründungsdatum, im Folgejahr Wechsel zur Bilanz: weiter hochgerechnet ab der ersten Buchung", async () => {
+    const { bilanzEntwurf, bilanzFestschreiben } = await import("../gewinnermittlung/index.ts");
+    await firma("SKR03", "ist", null);
+    await ersteBuchung("2025-09-15", "SKR03");
+    for (const month of [9, 10, 11, 12]) await gesendet(2025, month, 275_000);
+    await sql`insert into year_closings (year) values (2025)`;
+    const { stand } = await bilanzEntwurf({ year: 2026, kind: "wechsel" }, "2026-01-05");
+    const balances = [{ account: "1200", saldo: 100 }];
+    await bilanzFestschreiben("test-user", { year: 2026, kind: "wechsel", stand, balances, corrections: [], bestaetigt: true }, "2026-01-05");
+    expect(await vorschlag(2026, null)).toMatchObject({ months: 4, betrag: 300_000, fehlend: [] });
   }, 30_000);
 
   it("Gründung im Jahr selbst: kein Vorschlag, es zählen die zu erwartenden Vorauszahlungen (§ 47 Abs. 3 UStDV)", async () => {

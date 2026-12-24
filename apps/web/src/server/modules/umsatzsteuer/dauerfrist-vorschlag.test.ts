@@ -206,6 +206,26 @@ describe.skipIf(!testDatabaseUrl)("Vorschlag der Sondervorauszahlung (Postgres)"
     expect(await vorschlag(2026, null)).toMatchObject({ months: 4, betrag: 300_000, fehlend: [] });
   }, 30_000);
 
+  // Falsche Beträge in der Eröffnung: storniert und neu eröffnet. Die neue gilt, das Vorjahr zählt ganz: 6 × 1.500 € =
+  // 9.000 €, ein Elftel 818 €. Hochgerechnet ab der ersten Buchung im Juli wären es 1.636 €.
+  it("ohne Gründungsdatum, Eröffnung storniert und neu gebucht: ein älterer Betrieb, nicht hochgerechnet (GmbH, SKR03, Ist)", async () => {
+    const { createManualEntry, reverseManualEntry } = await import("../buchhaltung/index.ts");
+    await firma("SKR03", "ist", null);
+    await sql`update company set rechtsform = 'gmbh'`;
+    const eroeffnen = (betrag: number) => {
+      const lines = [
+        { account: "1200", debit: betrag, credit: 0 },
+        { account: "9000", debit: 0, credit: betrag },
+      ];
+      return createManualEntry("test-user", { date: "2025-01-01", description: "Eröffnung", kind: "eroeffnung", lines }, "2025-07-10");
+    };
+    await reverseManualEntry("test-user", await eroeffnen(2_500_000), undefined, "2025-07-10");
+    await eroeffnen(5_200_000);
+    await ersteBuchung("2025-07-15", "SKR03");
+    for (let month = 7; month <= 12; month++) await gesendet(2025, month, 150_000);
+    expect(await vorschlag(2026, null)).toMatchObject({ months: 12, betrag: 81_800, fehlend: monate(1, 2, 3, 4, 5, 6) });
+  }, 30_000);
+
   it("Gründung im Jahr selbst: kein Vorschlag, es zählen die zu erwartenden Vorauszahlungen (§ 47 Abs. 3 UStDV)", async () => {
     await firma("SKR03", "soll", "2026-02-01");
     await ersteBuchung("2025-12-15", "SKR03");

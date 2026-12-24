@@ -93,7 +93,7 @@ Haben schlägt die Sondervorauszahlung aus den gesendeten Voranmeldungen des Vor
 
 Beispiel: 39.000 € Vorauszahlungen und 5.000 € im Dezember abgezogen ergeben 44.000 €, davon ein Elftel 4.000 €.
 
-Die Tätigkeit beginnt mit dem **Gründungsdatum** aus den Firmendaten. Ohne Gründungsdatum zählt die erste Buchung, auch die eines übernommenen [offenen Postens](umzug.md#schritt-3-offene-posten-übernehmen); beginnen deine Buchungen mit der [Eröffnungsbuchung](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug) einer Bilanz, zählt das ganze Vorjahr. Eine Voranmeldung für einen früheren Zeitraum zieht den Beginn vor, eine Nullmeldung aber nicht vor das Gründungsdatum.
+Die Tätigkeit beginnt mit dem **Gründungsdatum** aus den Firmendaten. Ohne Gründungsdatum zählt die erste Buchung, auch die eines übernommenen [offenen Postens](umzug.md#schritt-3-offene-posten-übernehmen); beginnen deine Buchungen mit der [Eröffnungsbuchung](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug) einer Bilanz, zählt das ganze Vorjahr. Eine stornierte Eröffnung zählt nicht. Eine Voranmeldung für einen früheren Zeitraum zieht den Beginn vor, eine Nullmeldung aber nicht vor das Gründungsdatum.
 
 Fehlen Voranmeldungen ab diesem Beginn, nennt Haben die Zeiträume. Der Vorschlag ist unvollständig; fehlen alle, entfällt er:
 

@@ -135,9 +135,9 @@ export interface FrequencyOverview {
 
 /**
  * Tag der ersten Buchung und ob es eine Eröffnungsbuchung gibt: Sie übernimmt Bestände eines älteren Betriebs, dann gibt
- * es kein Gründungsjahr in Haben. Für die Vorschläge zum Voranmeldungszeitraum und zur Sondervorauszahlung.
+ * es kein Gründungsjahr in Haben. Die Sondervorauszahlung zählt anders (`beginnDerBuecher`).
  */
-export async function ersteBuchung(q: Db | Tx = db): Promise<{ date: string | null; eroeffnung: boolean }> {
+async function ersteBuchung(q: Db | Tx = db): Promise<{ date: string | null; eroeffnung: boolean }> {
   const e = schema.journalEntries;
   const [first] = await q.select({ date: min(e.date), eroeffnung: sql<boolean | null>`bool_or(${e.sourceType} = 'eroeffnung')` }).from(e);
   return { date: first?.date ?? null, eroeffnung: Boolean(first?.eroeffnung) };

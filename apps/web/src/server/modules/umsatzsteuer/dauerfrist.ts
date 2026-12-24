@@ -18,14 +18,14 @@ import {
   kalenderjahrZeitraum,
 } from "@haben/core";
 import { buildDauerfristXml, type ElsterClient, type ElsterResult } from "@haben/elster";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, min, ne, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { activeOpenings } from "../buchhaltung/index.ts";
 import { type Abgabeart, PRODUKT_VERSION, protokollSpalten, SPERRE, uebermitteln, underSendLock, type ElsterVorgang } from "../elster/index.ts";
 import { companyIssueSentences, kleinunternehmerHistory, lastDayOfMonth, loadCompany } from "../stammdaten/index.ts";
 import { VatError } from "./vat.ts";
-import { abgegebeneZeitraeume, ersteBuchung, loadFrequencies } from "./zeitraum.ts";
+import { abgegebeneZeitraeume, loadFrequencies } from "./zeitraum.ts";
 import { dauerfristEuerHinweis } from "./dauerfrist-euer-hinweis.ts";
 
 /*
@@ -140,6 +140,25 @@ export interface SondervorauszahlungVorschlag {
 }
 
 /**
+ * Tag, an dem die Bücher beginnen, und ob mit einer Eröffnung. Nur dann übernimmt sie einen älteren Betrieb: nicht die
+ * Eröffnungsbilanz beim Wechsel von der EÜR zur Bilanz, sie steht nach den Buchungen, die Haben schon führt. Eine
+ * stornierte Eröffnung zählt nicht, auch nicht ihr Tag; ihre Gegenbuchung trägt dieselbe Herkunft (Review #3879).
+ */
+async function beginnDerBuecher(): Promise<{ date: string | null; eroeffnung: boolean }> {
+  const e = schema.journalEntries;
+  const [[andere], [eroeffnung]] = await Promise.all([
+    db
+      .select({ date: min(e.date) })
+      .from(e)
+      .where(ne(e.sourceType, "eroeffnung")),
+    activeOpenings(),
+  ]);
+  const ersteAndere = andere?.date ?? null;
+  if (eroeffnung && (ersteAndere === null || eroeffnung.date <= ersteAndere)) return { date: eroeffnung.date, eroeffnung: true };
+  return { date: ersteAndere, eroeffnung: false };
+}
+
+/**
  * Vorschlag nach § 47 UStDV aus den gesendeten Voranmeldungen des Vorjahres; null ohne Tätigkeit im Vorjahr. Die Monate
  * zählen ab dem Beginn der Tätigkeit (`monateMitTaetigkeit`), die fehlenden Voranmeldungen nach den Zeiträumen des Vorjahres.
  */
@@ -148,15 +167,12 @@ export async function sondervorauszahlungVorschlag(
   frequencies: readonly VatFrequencySetting[],
   foundedOn: string | null,
 ): Promise<SondervorauszahlungVorschlag | null> {
-  const [first, eroeffnungen, alle, vorjahr] = await Promise.all([ersteBuchung(), activeOpenings(), abgegebeneZeitraeume(), vorauszahlungen(year - 1)]);
+  const [beginn, alle, vorjahr] = await Promise.all([beginnDerBuecher(), abgegebeneZeitraeume(), vorauszahlungen(year - 1)]);
   const { kz83, kz39, gesendet, mitBetrag } = vorjahr;
-  // Einen älteren Betrieb übernimmt nur, wessen Bücher mit der Eröffnung beginnen: nicht eine stornierte und nicht die
-  // Eröffnungsbilanz beim Wechsel von der EÜR zur Bilanz, sie steht nach den Buchungen, die Haben schon führt (Review #3879)
-  const eroeffnung = eroeffnungen.some((o) => o.date === first.date);
   // Das Gründungsdatum ist die Angabe des Nutzers zur Aufnahme der Tätigkeit: Eine Nullmeldung davor widerlegt sie nicht, nur
   // eine Vorauszahlung, die in der Summe steckt. Ohne Gründungsdatum zählt jede Voranmeldung (Review Runde 2 #3879)
   const abgegeben = foundedOn === null ? alle : mitBetrag;
-  const months = monateMitTaetigkeit(year, { foundedOn, ersteBuchung: first.date, eroeffnung, abgegeben });
+  const months = monateMitTaetigkeit(year, { foundedOn, ersteBuchung: beginn.date, eroeffnung: beginn.eroeffnung, abgegeben });
   if (months === null) return null;
   const kleinunternehmerAm = await kleinunternehmerHistory();
   const fehlend = fehlendeVoranmeldungen(frequencies, year, months, gesendet, (m) => kleinunternehmerAm(lastDayOfMonth(m.year, m.month)));

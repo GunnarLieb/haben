@@ -93,9 +93,9 @@ export interface SondervorauszahlungBasis {
 export interface TaetigkeitsBeginn {
   /** Gründungsdatum aus den Firmendaten (JJJJ-MM-TT): die tatsächliche Aufnahme der Tätigkeit */
   foundedOn: string | null;
-  /** Tag der ersten Buchung im Journal */
+  /** Tag der ersten Buchung im Journal, ohne stornierte Eröffnungen */
   ersteBuchung: string | null;
-  /** Gibt es eine Eröffnungsbuchung? Sie übernimmt die Bestände eines älteren Betriebs */
+  /** Beginnen die Buchungen mit einer Eröffnungsbuchung? Sie übernimmt die Bestände eines älteren Betriebs */
   eroeffnung: boolean;
   /** Zeiträume, deren Voranmeldung den Beginn vorziehen kann; mit Gründungsdatum nur die mit einer Vorauszahlung */
   abgegeben: readonly VatPeriod[];

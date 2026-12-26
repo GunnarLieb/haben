@@ -1,4 +1,4 @@
-import { dauerfristActive, sondervorauszahlungTermin, type DauerfristSetting } from "./dauerfrist.ts";
+import { dauerfristActive, dauerfristActiveAt, dauerfristFromMonth, sondervorauszahlungTermin, type DauerfristSetting } from "./dauerfrist.ts";
 import { gewerbesteuertermine, vorauszahlungstermine } from "./fristen.ts";
 import { addDays } from "./holidays.ts";
 import { postenAus, type LiquiditaetsPosten } from "./liquiditaet.ts";
@@ -117,7 +117,7 @@ export function offeneUstZeitraeume(input: {
     const zeitraum = filingPeriodOfMonth({ year, month }, frequencyAt(input.frequencies, { year, month }));
     const key = zeitraum && periodKey(zeitraum);
     if (zeitraum && key && !erledigt.has(key) && !zeitraeume.has(key)) {
-      const faellig = dueDate(zeitraum, input.bundesland, dauerfristActive(input.dauerfrist, zeitraum.year));
+      const faellig = dueDate(zeitraum, input.bundesland, dauerfristActiveAt(input.dauerfrist, zeitraum));
       const { start, end } = periodRange(zeitraum);
       if (faellig <= input.bis) zeitraeume.set(key, { zeitraum, von: start, bis: end, faellig });
     }
@@ -170,7 +170,7 @@ export function sondervorauszahlungsPosten(input: {
 }): LiquiditaetsPosten[] {
   const posten: LiquiditaetsPosten[] = [];
   for (const year of jahreZwischen(input.heute, input.bis)) {
-    const termin = sondervorauszahlungTermin(input.frequencies, year, input.bundesland, input.foundedOn)?.datum;
+    const termin = sondervorauszahlungTermin(input.frequencies, year, input.bundesland, input.foundedOn, dauerfristFromMonth(input.dauerfrist, year))?.datum;
     if (!termin || termin > input.bis || input.gezahlt.has(year) || !dauerfristActive(input.dauerfrist, year)) continue;
     const eigene = input.dauerfrist.find((s) => s.year === year && s.sondervorauszahlung !== null);
     if (termin < input.heute && !(eigene && nachBankdatenBeginn(termin, input.bankdatenAb))) continue;

@@ -100,7 +100,7 @@ export const getVatPeriod = createServerFn({ method: "GET" })
     return {
       period,
       // Mit Dauerfristverlängerung einen Monat später (§ 46 UStDV)
-      dueDate: dueDate(period, company.bundesland, dauerfrist.active),
+      dueDate: dueDate(period, company.bundesland, await dauerfristFor(period)),
       /** Dauerfristverlängerung und Sondervorauszahlung des Jahres */
       dauerfrist: { ...dauerfrist, unklar: await unklareUebermittlung(SPERRE.dauerfrist(period.year)) },
       /** Übermittlung des Entwurfs, deren Ausgang der Nutzer klären muss (#2941) */
@@ -180,7 +180,7 @@ export const getOverview = createServerFn({ method: "GET" })
       vatAngemeldet: angemeldet,
       vatFruehere: fruehere,
       vatOpen: posten.map((p) => ({ vatReturnId: p.vatReturnId, year: p.year, month: p.month, offen: p.offen, faellig: p.faellig, berichtigt: p.berichtigt })),
-      dueDate: dueDate(period, company.bundesland, await dauerfristFor(period.year)),
+      dueDate: dueDate(period, company.bundesland, await dauerfristFor(period)),
       voranmeldungenAb,
       exempt,
       /** Vormonat, für den Umsatz in der Übersicht */
@@ -333,7 +333,7 @@ export const submitVatDauerfrist = createServerFn({ method: "POST" })
 /** Stand der Dauerfristverlängerung von Hand: außerhalb von Haben beantragt oder beendet */
 export const saveVatDauerfrist = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ year: yearSchema, active: z.boolean(), sondervorauszahlung: svzSchema }))
+  .validator(z.object({ year: yearSchema, active: z.boolean(), sondervorauszahlung: svzSchema, fromMonth: z.number().int().min(1).max(12).nullable() }))
   .handler(async ({ data, context }) => saveDauerfrist(context.user.id, data));
 
 /**

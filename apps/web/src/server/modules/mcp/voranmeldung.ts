@@ -76,7 +76,7 @@ export const VORANMELDUNG_TOOLS: McpTool[] = [
         bezeichnung: periodLabel(period),
         kleinunternehmer,
         versteuerung: figures.versteuerung,
-        faellig: dueDate(period, company.bundesland, await dauerfristFor(period.year)),
+        faellig: dueDate(period, company.bundesland, await dauerfristFor(period)),
         ausDenBuchungen: {
           kz81Bemessungsgrundlage19: euro(figures.kz81),
           steuer19: euro(figures.tax81),

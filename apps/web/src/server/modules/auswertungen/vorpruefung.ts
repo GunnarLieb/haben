@@ -137,7 +137,7 @@ async function voranmeldungDesMonats(monat: VatPeriod, heute: string): Promise<M
   const key = periodKey(zeitraum);
   const abgegeben = (await abgegebeneZeitraeume()).some((z) => periodKey(z) === key);
   const { bundesland } = await loadCompany();
-  const faellig = dueDate(zeitraum, bundesland, await dauerfristFor(zeitraum.year));
+  const faellig = dueDate(zeitraum, bundesland, await dauerfristFor(zeitraum));
   const offen = faellig < heute ? "ueberfaellig" : "offen";
   return {
     key,

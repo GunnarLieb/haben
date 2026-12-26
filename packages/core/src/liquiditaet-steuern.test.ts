@@ -13,7 +13,7 @@ import type { VatFrequencySetting } from "./voranmeldungszeitraum.ts";
 const HEUTE = "2026-11-20";
 const MONATLICH: VatFrequencySetting[] = [{ year: 2026, fromMonth: 1, frequency: "monatlich" }];
 const QUARTAL: VatFrequencySetting[] = [{ year: 2026, fromMonth: 1, frequency: "vierteljaehrlich" }];
-const DAUERFRIST: DauerfristSetting[] = [{ year: 2026, active: true, sondervorauszahlung: 110_000 }];
+const DAUERFRIST: DauerfristSetting[] = [{ year: 2026, active: true, sondervorauszahlung: 110_000, fromMonth: null }];
 
 describe("Termine der Vorauszahlungen", () => {
   it("Einkommen- und Körperschaftsteuer mit Soli und Kirchensteuer am 10. des letzten Quartalsmonats, über den Jahreswechsel", () => {
@@ -102,7 +102,7 @@ describe("Offene Voranmeldungszeiträume", () => {
       ...basis,
       ab: { year: 2026, month: 10 },
       frequencies: QUARTAL,
-      dauerfrist: [{ year: 2026, active: true, sondervorauszahlung: null }],
+      dauerfrist: [{ year: 2026, active: true, sondervorauszahlung: null, fromMonth: null }],
     });
     expect(mit.map((z) => z.faellig)).toEqual(["2027-02-10"]);
   });
@@ -180,17 +180,19 @@ describe("Sondervorauszahlung", () => {
   });
 
   it("angemeldet fest; gezahlt, vierteljährlich oder ohne Dauerfrist keine", () => {
-    const angemeldet = [...DAUERFRIST, { year: 2027, active: true, sondervorauszahlung: 130_000 }];
+    const angemeldet = [...DAUERFRIST, { year: 2027, active: true, sondervorauszahlung: 130_000, fromMonth: null }];
     expect(sondervorauszahlungsPosten({ ...basis, dauerfrist: angemeldet })[0]).toMatchObject({ betrag: 130_000, sicherheit: "fest" });
     expect(sondervorauszahlungsPosten({ ...basis, dauerfrist: angemeldet, gezahlt: new Set([2027]) })).toEqual([]);
     expect(sondervorauszahlungsPosten({ ...basis, dauerfrist: DAUERFRIST, frequencies: QUARTAL })).toEqual([]);
-    expect(sondervorauszahlungsPosten({ ...basis, dauerfrist: [...DAUERFRIST, { year: 2027, active: false, sondervorauszahlung: null }] })).toEqual([]);
+    expect(
+      sondervorauszahlungsPosten({ ...basis, dauerfrist: [...DAUERFRIST, { year: 2027, active: false, sondervorauszahlung: null, fromMonth: null }] }),
+    ).toEqual([]);
   });
 
   it("ohne angemeldeten Betrag und ohne Vorjahr keine Schätzung; das Jahr danach steht trotzdem", () => {
     const dauerfrist = [
-      { year: 2026, active: true, sondervorauszahlung: null },
-      { year: 2027, active: true, sondervorauszahlung: 130_000 },
+      { year: 2026, active: true, sondervorauszahlung: null, fromMonth: null },
+      { year: 2027, active: true, sondervorauszahlung: 130_000, fromMonth: null },
     ];
     expect(sondervorauszahlungsPosten({ ...basis, dauerfrist, foundedOn: "2026-11-02" })).toMatchObject([
       { datum: "2027-02-10", betrag: 130_000, sicherheit: "fest", text: "Sondervorauszahlung 2027" },
@@ -212,7 +214,7 @@ describe("Sondervorauszahlung", () => {
   });
 
   describe("überfällig", () => {
-    const angemeldet = [...DAUERFRIST, { year: 2027, active: true, sondervorauszahlung: 130_000 }];
+    const angemeldet = [...DAUERFRIST, { year: 2027, active: true, sondervorauszahlung: 130_000, fromMonth: null }];
     const nachTermin = { ...basis, heute: "2027-02-15", dauerfrist: angemeldet };
 
     it("angemeldet und noch nicht gezahlt bleibt sie nach dem 10. Februar stehen, fest; der Kern rückt sie auf heute", () => {
@@ -231,7 +233,7 @@ describe("Sondervorauszahlung", () => {
     });
 
     it("Werktagsregel: der 10.02.2029 ist ein Samstag, Termin Montag, der 12.", () => {
-      const j2029 = { ...basis, bis: "2029-03-31", dauerfrist: [{ year: 2029, active: true, sondervorauszahlung: 90_000 }] };
+      const j2029 = { ...basis, bis: "2029-03-31", dauerfrist: [{ year: 2029, active: true, sondervorauszahlung: 90_000, fromMonth: null }] };
       expect(sondervorauszahlungsPosten({ ...j2029, heute: "2029-02-11" }).map((p) => p.datum)).toEqual(["2029-02-12"]);
       expect(sondervorauszahlungsPosten({ ...j2029, heute: "2029-02-13" }).map((p) => p.datum)).toEqual(["2029-02-12"]);
     });

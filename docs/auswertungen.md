@@ -80,6 +80,8 @@ Regelmäßig wiederkehrende Ausgaben, die kurze Zeit nach dem Ende des Jahres ab
 | Dezember bzw. 4. Quartal | fällig 10. Januar ([§ 18 Abs. 1 Satz 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18.html)): **Vorjahr** | fällig 10. Februar ([§ 46 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__46.html)): Jahr der Zahlung (BFH, Urteil vom 21.06.2022, [VIII R 25/20](https://www.bundesfinanzhof.de/de/entscheidung/entscheidungen-online/detail/STRE202210196/)) |
 | November | verspätet gezahlt: Jahr der Zahlung | fällig 10. Januar: **Vorjahr** |
 
+Gilt die Verlängerung erst ab der Voranmeldung für Dezember, zählt die Vorauszahlung für November wie ohne sie.
+
 Fällt der 10. Januar auf ein Wochenende oder einen Feiertag, rechnet Haben trotzdem mit dem 10.: Die Verschiebung nach § 108 Abs. 3 AO zählt für § 11 EStG nicht (BFH, Urteil vom 27.06.2018, X R 44/16). Zum Jahreswechsel 2026/27 ist der 10. Januar ein Sonntag; die Zahlung am 11. Januar ist pünktlich, zählt in der EÜR aber im Jahr der Zahlung. Ob die Finanzverwaltung das weiter so anwendet, klärst du mit deiner Steuerberatung.
 
 Eine Erstattung aus der Voranmeldung für Dezember, Zahlungen ohne Bezug auf eine Voranmeldung und die Sondervorauszahlung zählen am Buchungstag. Ob eine Erstattung regelmäßig wiederkehrend ist, klärst du mit der Steuerberatung. Die Buchung selbst behält ihr Datum; nur die EÜR zählt die Zahlung im Vorjahr.

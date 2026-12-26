@@ -90,6 +90,7 @@ Mit der Dauerfristverlängerung gibst du jede Voranmeldung einen Monat später a
 - **Erst monatlich, dann vierteljährlich:** wie ganz monatlich, denn wer monatlich abgibt, bekommt die Verlängerung nur mit Sondervorauszahlung ([§ 47 Abs. 1 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__47.html)).
 - **Erst vierteljährlich, dann monatlich,** etwa ab April: Haben setzt die Sondervorauszahlung zum Termin der ersten monatlichen Voranmeldung an, hier am 10. Mai, denn erst für sie gilt die Verlängerung mit Sondervorauszahlung ([§ 48 Abs. 1 Satz 1 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__48.html)). Ausdrücklich regeln das weder UStDV noch Umsatzsteuer-Anwendungserlass; klär den Termin im Zweifel mit dem Finanzamt, auch hier gibt es Verspätungs- und Säumniszuschläge (Abschnitt 18.4 Abs. 3 UStAE).
 - **Gründungsjahr:** Die Sondervorauszahlung meldest du mit dem Antrag an, zum Termin der ersten monatlichen Voranmeldung ab dem **Gründungsdatum** aus den Firmendaten, bei Beginn im Juni am 10. Juli ([§ 48 Abs. 1 Satz 1, 4 und 5 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__48.html)). Auch ob das Jahr als monatlich zählt, entscheiden die Zeiträume ab der Gründung. Ohne Gründungsdatum nimmt Haben das ganze Jahr.
+- **Antrag im Lauf des Jahres:** Die Verlängerung gilt ab der Voranmeldung, deren gesetzlicher Termin am Tag des Antrags noch aussteht; bis dahin meldest du auch die Sondervorauszahlung an und zahlst sie (§ 48 Abs. 1 Satz 1, 4 und 5 UStDV). Beispiel, monatlich mit Antrag am 2. Juli: Sie gilt ab Juni, die Sondervorauszahlung ist bis 10. Juli fällig. Die Voranmeldung für Mai war am 10. Juni fällig, die für Juni ist es am 10. August. Ab dem Folgejahr gilt sie das ganze Jahr.
 
 Auf der Seite **Umsatzsteuer** steht dafür in **Fristen und Zeitraum ändern** der Bereich **Dauerfristverlängerung &lt;Jahr&gt;**.
 
@@ -117,15 +118,15 @@ Im ersten Jahr der Tätigkeit gibt es keinen Vorschlag: Es zählen die zu erwart
 
 ### Antrag senden
 
-Den Antrag sendest du wie die Voranmeldung ([Abgabe an ELSTER](elster-abgabe.md#direkt-aus-haben)): bei monatlicher Abgabe als Anmeldung der Sondervorauszahlung (Kz 38), bei nur vierteljährlicher ohne Betrag. Nach der echten Übermittlung trägt Haben die Verlängerung für das Jahr ein. Eine geänderte Sondervorauszahlung sendest du mit dem Haken **Berichtigte Anmeldung (Kz 10)**.
+Den Antrag sendest du wie die Voranmeldung ([Abgabe an ELSTER](elster-abgabe.md#direkt-aus-haben)): bei monatlicher Abgabe als Anmeldung der Sondervorauszahlung (Kz 38), bei nur vierteljährlicher ohne Betrag. Nach der echten Übermittlung trägt Haben die Verlängerung für das Jahr ein, bei einem ersten Antrag im Lauf des Jahres mit dem Beginn, den der Bereich schon vor dem Senden nennt. Eine geänderte Sondervorauszahlung sendest du mit dem Haken **Berichtigte Anmeldung (Kz 10)**.
 
-Hast du die Verlängerung außerhalb von Haben beantragt, setzt du unter **Außerhalb von Haben** den Haken **Dauerfristverlängerung besteht für &lt;Jahr&gt;** und, bei monatlicher Abgabe, die angemeldete Sondervorauszahlung. Nimmst du den Antrag zurück oder widerruft ihn das Finanzamt, entfernst du den Haken ab dem Jahr, ab dem sie nicht mehr gilt. Ein Jahr ohne eigenen Eintrag übernimmt den Stand des Vorjahres.
+Hast du die Verlängerung außerhalb von Haben beantragt, setzt du unter **Außerhalb von Haben** den Haken **Dauerfristverlängerung besteht für &lt;Jahr&gt;**, wählst bei **Gilt ab der Voranmeldung für** den ersten Zeitraum mit Verlängerung und trägst bei monatlicher Abgabe die angemeldete Sondervorauszahlung ein. Vorgewählt ist der erste Zeitraum des Jahres, im Gründungsjahr der der Gründung. Nimmst du den Antrag zurück oder widerruft ihn das Finanzamt, entfernst du den Haken ab dem Jahr, ab dem sie nicht mehr gilt. Ein Jahr ohne eigenen Eintrag übernimmt den Stand des Vorjahres, nicht den Beginn.
 
 Die Verlängerung kann verschieben, in welches EÜR-Jahr die Vorauszahlung für Dezember gehört ([Zehn-Tage-Regel](auswertungen.md#umsatzsteuer-vorauszahlung-um-den-jahreswechsel), [§ 18 Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18.html), [§ 46 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__46.html)). Betrifft die Änderung eine schon übermittelte EÜR oder Einkommensteuererklärung, nennt Haben sie; ob eine Berichtigung nötig ist, klärst du mit der Steuerberatung.
 
 ### Was sich ändert
 
-- **Fälligkeit und Fristen:** einen Monat später. Bei monatlicher Abgabe steht ab dem zweiten Jahr mit Buchungen, oder ab dem [eingestellten Beginn](fristen.md#beginn-nach-einem-umzug), die **Sondervorauszahlung** unter [Fristen](fristen.md#welche-fristen), bis sie für das Jahr eingetragen ist.
+- **Fälligkeit und Fristen:** einen Monat später, ab dem ersten Zeitraum mit Verlängerung. Bei monatlicher Abgabe steht ab dem zweiten Jahr mit Buchungen, oder ab dem [eingestellten Beginn](fristen.md#beginn-nach-einem-umzug), die **Sondervorauszahlung** unter [Fristen](fristen.md#welche-fristen), bis sie für das Jahr eingetragen ist.
 - **Kz 39:** In der letzten Voranmeldung des Jahres zieht Haben die angemeldete Sondervorauszahlung ab; Kz 83 sinkt um den Betrag und kann negativ werden. Trägst du sie erst nach dem Senden ein, legst du eine berichtigte Anmeldung an.
 - **Umsatzsteuererklärung:** Das Vorauszahlungssoll enthält die Sondervorauszahlung.
 

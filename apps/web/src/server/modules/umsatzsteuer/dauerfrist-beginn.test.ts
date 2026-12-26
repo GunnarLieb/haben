@@ -54,10 +54,15 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung ab einem Zeitraum im 
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', '198/113/10010', 'BY', ${versteuerung}, ${kontenrahmen}, ${foundedOn})`;
     await sql`insert into elster_certificates (filename, ciphertext) values ('test.pfx', ${crypto.encrypt(Buffer.from("pfx"))})`;
     const [bank, einlage] = kontenrahmen === "SKR03" ? ["1200", "1890"] : ["1800", "2180"];
+    await buchen("2024-01-02", kontenrahmen, [bank!, einlage!], 100);
+  }
+
+  /** Soll an Haben, festgeschrieben */
+  async function buchen(date: string, kontenrahmen: "SKR03" | "SKR04", [soll, haben]: [string, string], betrag: number) {
     await sql.begin(async (tx) => {
       const [e] = await tx`insert into journal_entries (date, description, source_type, source_id, kontenrahmen)
-        values ('2024-01-02', 'Start', 'manuell', gen_random_uuid(), ${kontenrahmen}) returning id`;
-      await tx`insert into journal_lines (entry_id, account, debit, credit) values (${e!.id}, ${bank!}, 100, 0), (${e!.id}, ${einlage!}, 0, 100)`;
+        values (${date}, 'Test', 'manuell', gen_random_uuid(), ${kontenrahmen}) returning id`;
+      await tx`insert into journal_lines (entry_id, account, debit, credit) values (${e!.id}, ${soll}, ${betrag}, 0), (${e!.id}, ${haben}, 0, ${betrag})`;
       await tx`update journal_entries set locked_at = now() where id = ${e!.id}`;
     });
   }
@@ -76,9 +81,16 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung ab einem Zeitraum im 
     );
   const vonHand = (fromMonth: number | null, sondervorauszahlung: number | null, year = 2026) =>
     dauerfrist.saveDauerfrist(actor, { year, active: true, sondervorauszahlung, fromMonth });
+  const beenden = (year = 2026) => dauerfrist.saveDauerfrist(actor, { year, active: false, sondervorauszahlung: null, fromMonth: null });
   const eintrag = async (year = 2026) => (await dauerfrist.loadDauerfrist()).find((s) => s.year === year);
   const uebersicht = async (year: number, tag: string) =>
     dauerfrist.dauerfristOverview(year, await zeitraum.loadFrequencies(), { bundesland: "BY", foundedOn: null }, tag);
+  /** Sondervorauszahlungen in der Liquiditätsvorschau */
+  const vorschau = async (tag: string, dauer: "4w" | "6m" = "6m") =>
+    (await liquiditaet.liquiditaetsvorschau(tag, dauer)).vorschau.zeitraeume
+      .flatMap((z) => z.posten)
+      .filter((p) => p.quelle.art === "sondervorauszahlung")
+      .map((p) => [p.text, p.datum, p.betrag, p.sicherheit]);
   const frist = async (id: string, tag: string) => (await fristen.listFristen(tag)).find((f) => f.id === id);
   /** Voranmeldung mit 190 € Zahllast, außerhalb von Haben abgegeben und vermerkt */
   const abgegeben = async (month: number, filedOn: string) => {
@@ -135,14 +147,47 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung ab einem Zeitraum im 
       it("Liquiditätsvorschau: Sondervorauszahlung am 10.07.2026, im Folgejahr am 10.02.2027", async () => {
         await firma(kontenrahmen, versteuerung);
         await vonHand(6, 240_000);
-        const svz = async (tag: string, dauer: "4w" | "6m") =>
-          (await liquiditaet.liquiditaetsvorschau(tag, dauer)).vorschau.zeitraeume
-            .flatMap((z) => z.posten)
-            .filter((p) => p.quelle.art === "sondervorauszahlung")
-            .map((p) => [p.datum, p.betrag, p.sicherheit]);
-        expect(await svz(ANTRAGSTAG, "4w")).toEqual([["2026-07-10", 240_000, "fest"]]);
-        expect(await svz("2026-11-20", "6m")).toEqual([["2027-02-10", 240_000, "geschaetzt"]]);
+        expect(await vorschau(ANTRAGSTAG, "4w")).toEqual([["Sondervorauszahlung 2026", "2026-07-10", 240_000, "fest"]]);
+        expect(await vorschau("2026-11-20")).toEqual([["Sondervorauszahlung 2027", "2027-02-10", 240_000, "geschaetzt"]]);
       }, 60_000);
+
+      // § 48 Abs. 1 Satz 1, 4 und 5 UStDV: Die Voranmeldung für Dezember ist ohne Verlängerung am 11.01.2027 fällig (der 10. ist ein Sonntag)
+      describe("Antrag am 05.01.2027 für 2026: Beginn Dezember, Sondervorauszahlung erst im Folgejahr fällig", () => {
+        const zahlen = (date: string, betrag: number) => buchen(date, kontenrahmen, kontenrahmen === "SKR03" ? ["1781", "1200"] : ["3830", "1800"], betrag);
+        const SVZ_2026 = ["Sondervorauszahlung 2026", "2027-01-11", 240_000, "fest"];
+        const SVZ_2027 = ["Sondervorauszahlung 2027", "2027-02-10", 240_000, "geschaetzt"];
+
+        it("Karte, Fristen und Liquiditätsvorschau nennen den 11.01.2027", async () => {
+          await firma(kontenrahmen, versteuerung);
+          await antrag("2027-01-05", 240_000);
+          expect(await eintrag()).toMatchObject({ fromMonth: 12 });
+          expect((await uebersicht(2026, "2027-01-05")).termin?.datum).toBe("2027-01-11");
+          expect(await frist("svz-2026", "2027-01-05")).toMatchObject({ datum: "2027-01-11" });
+          expect(await vorschau("2027-01-05")).toEqual([SVZ_2026, SVZ_2027]);
+        }, 60_000);
+
+        it("die Zahlung im Januar oder schon im Dezember gilt für 2026, erst die nächste für 2027", async () => {
+          for (const tag of ["2027-01-08", "2026-12-29"]) {
+            await firma(kontenrahmen, versteuerung);
+            await vonHand(12, 240_000);
+            await zahlen(tag, 240_000);
+            expect(await vorschau("2027-01-09")).toEqual([SVZ_2027]);
+            await zahlen("2027-01-20", 240_000);
+            expect(await vorschau("2027-01-21")).toEqual([]);
+          }
+        }, 60_000);
+
+        it("nach der Zahlung im Januar lässt sich 2026 nicht mehr beenden, 2027 schon", async () => {
+          await firma(kontenrahmen, versteuerung);
+          await vonHand(12, 240_000);
+          await vonHand(null, 240_000, 2027);
+          await zahlen("2027-01-08", 240_000);
+          await expect(beenden(2026)).rejects.toThrow("Für 2026 ist eine Sondervorauszahlung angemeldet");
+          expect(await dauerfrist.kz39For({ year: 2026, month: 12 })).toBe(240_000);
+          await beenden(2027);
+          expect(await eintrag(2027)).toMatchObject({ active: false });
+        }, 60_000);
+      });
     });
   }
 
@@ -214,6 +259,23 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung ab einem Zeitraum im 
     expect(await eintrag()).toMatchObject({ sondervorauszahlung: null, fromMonth: 7 });
   }, 60_000);
 
+  // § 18 Abs. 1 Satz 1 mit § 19 Abs. 1 UStG: Für Juni gibt es keine Voranmeldung, die erste ist die für Juli
+  it("Kleinunternehmer bis Juni, Antrag am 03.07.: gilt ab Juli, Sondervorauszahlung bis 10.08.", async () => {
+    await firma("SKR04", "soll");
+    await leeren(sql)`truncate kleinunternehmer_changes`;
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      await tx`insert into kleinunternehmer_changes (id, effective_date, kleinunternehmer, explicit_date, source)
+        values (1, '2025-03-01', true, false, 'setting'), (2, '2026-07-01', false, true, 'setting')`;
+    });
+    expect(await frist("ustva-2026-06", "2026-07-03")).toBeUndefined();
+    expect(await uebersicht(2026, "2026-07-03")).toMatchObject({ beginn: { year: 2026, month: 7 }, termin: { datum: "2026-08-10" } });
+    await antrag("2026-07-03", 240_000);
+    expect(await eintrag()).toMatchObject({ fromMonth: 7 });
+    expect(await frist("svz-2026", "2026-07-03")).toMatchObject({ datum: "2026-08-10" });
+    await leeren(sql)`truncate kleinunternehmer_changes`;
+  }, 60_000);
+
   it("nach dem letzten Termin des Jahres kein Antrag mehr, mit Weg für eine schon bestehende Verlängerung", async () => {
     await firma("SKR03", "ist");
     expect((await uebersicht(2026, "2027-01-12")).beginn).toBeNull();
@@ -257,5 +319,13 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung ab einem Zeitraum im 
       await vonHand(3, 240_000);
       expect(await eintrag()).toMatchObject({ sondervorauszahlung: 240_000, fromMonth: 3 });
     });
+
+    it("auch nicht, wenn das ganze Jahr danach auf vierteljährlich steht", async () => {
+      await firma("SKR04", "soll");
+      await antrag("2026-01-15", 240_000);
+      await zeitraum.saveFrequency(actor, { year: 2026, fromMonth: 1, frequency: "vierteljaehrlich" });
+      await expect(vonHand(null, null)).rejects.toThrow("Für 2026 ist eine Sondervorauszahlung angemeldet");
+      expect(await dauerfrist.kz39For({ year: 2026, month: 44 })).toBe(240_000);
+    }, 60_000);
   });
 });

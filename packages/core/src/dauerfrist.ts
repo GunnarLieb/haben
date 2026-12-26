@@ -34,14 +34,18 @@ function zeitraeumeAbBeginn(settings: readonly VatFrequencySetting[], year: numb
 /**
  * Erster Zeitraum, für den ein Antrag am `tag` (JJJJ-MM-TT) noch gilt: Zu beantragen ist die Verlängerung bis zu dem
  * Tag, an dem die erste Voranmeldung, für die sie gelten soll, ohne sie abzugeben ist (§ 48 Abs. 1 Satz 1 UStDV), am
- * Wochenende und an Feiertagen bis zum nächsten Werktag (§ 108 Abs. 3 AO). null, wenn im Jahr kein Termin mehr aussteht.
+ * Wochenende und an Feiertagen bis zum nächsten Werktag (§ 108 Abs. 3 AO). Ein Zeitraum als Kleinunternehmer hat keine
+ * Voranmeldung (§ 18 Abs. 1 Satz 1, § 19 Abs. 1 UStG); `kleinunternehmerAm` bekommt seinen letzten Monat. null, wenn im
+ * Jahr kein Termin mehr aussteht.
  */
 export function ersterZeitraumNachAntrag(
   settings: readonly VatFrequencySetting[],
   year: number,
   { foundedOn, bundesland, tag }: { foundedOn: string | null; bundesland: Bundesland | null; tag: string },
+  kleinunternehmerAm: (letzterMonat: VatPeriod) => boolean = () => false,
 ): VatPeriod | null {
-  return dauerfristZeitraeume(settings, year, foundedOn).find((period) => dueDate(period, bundesland) >= tag) ?? null;
+  const mitVoranmeldung = dauerfristZeitraeume(settings, year, foundedOn).filter((period) => !kleinunternehmerAm(lastMonthOfPeriod(period)));
+  return mitVoranmeldung.find((period) => dueDate(period, bundesland) >= tag) ?? null;
 }
 
 /** Beginn mit diesem Zeitraum, wie er im Eintrag steht: sein erster Monat, beim ersten Zeitraum des Jahres null */
@@ -124,6 +128,34 @@ export function dauerfristActiveAt(settings: readonly DauerfristSetting[], perio
 export function sondervorauszahlungFor(settings: readonly DauerfristSetting[], year: number): Cents {
   const own = settings.find((s) => s.year === year);
   return own?.active ? (own.sondervorauszahlung ?? 0) : 0;
+}
+
+/**
+ * Jahre, deren Sondervorauszahlung gezahlt ist. `zahlungen` sind die Buchungen auf ihrem Konto je Kalenderjahr, netto; ein
+ * Jahr ohne Zahlung fehlt. Es zählt das Jahr der Zahlung, mit einer Ausnahme: Beginnt die Verlängerung im Dezember, ist die
+ * Sondervorauszahlung erst im Januar danach fällig (§ 48 Abs. 1 UStDV). Dann deckt eine Zahlung zuerst, was für das
+ * Vorjahr noch offen ist, und erst was darüber hinausgeht, zählt für ihr eigenes Jahr (#2788).
+ */
+export function gezahlteSondervorauszahlungen(input: {
+  zahlungen: ReadonlyMap<number, Cents>;
+  dauerfrist: readonly DauerfristSetting[];
+  frequencies: readonly VatFrequencySetting[];
+  bundesland: Bundesland | null;
+  foundedOn: string | null;
+}): Set<number> {
+  const { zahlungen, dauerfrist, frequencies, bundesland, foundedOn } = input;
+  const offenImFolgejahr = (year: number): Cents => {
+    const termin = sondervorauszahlungTermin(frequencies, year, bundesland, foundedOn, dauerfristFromMonth(dauerfrist, year));
+    if (!termin || kalenderjahr(termin.datum) === year) return 0;
+    return Math.max(0, sondervorauszahlungFor(dauerfrist, year) - (zahlungen.get(year) ?? 0));
+  };
+  return new Set(
+    [...zahlungen].flatMap(([year, netto]) => {
+      const vorjahr = offenImFolgejahr(year - 1);
+      if (vorjahr === 0) return [year];
+      return netto > vorjahr ? [year - 1, year] : [year - 1];
+    }),
+  );
 }
 
 export interface SondervorauszahlungBasis {

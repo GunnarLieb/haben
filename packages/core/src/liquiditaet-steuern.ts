@@ -7,6 +7,7 @@ import { dueDate, monthOfDate, monthsBetween, periodKey, periodLabel, periodRang
 import type { Steuerart } from "./steuerzahlung.ts";
 import type { Bundesland } from "./steuernummer.ts";
 import { filingPeriodOfMonth, frequencyAt, type VatFrequencySetting } from "./voranmeldungszeitraum.ts";
+import { kalenderjahr } from "./wirtschaftsjahr.ts";
 
 /*
  * Steuern in der Liquiditätsvorschau (#1381): Termine der Vorauszahlungen, die Umsatzsteuer noch nicht abgegebener
@@ -153,7 +154,8 @@ export function umsatzsteuerPosten(zeitraeume: readonly (UstZeitraum & { gebucht
  * fest; fehlt er noch, schätzt Haben den des letzten Jahres davor. Angerechnet wird sie in der letzten Voranmeldung des Jahres (Kz 39), deren Fälligkeit nach dem längsten
  * Horizont liegt; für ein Jahr mit angemeldetem Betrag steckt der Abzug schon in `gebucht`. Nach dem Termin bleibt nur
  * eine angemeldete, nicht gezahlte stehen (überfällig, siehe oben); eine geschätzte nicht, denn ob für das Jahr eine
- * Dauerfrist besteht, sagt erst die Anmeldung.
+ * Dauerfrist besteht, sagt erst die Anmeldung. Das Vorjahr zählt nur mit einem Termin in diesem Jahr, bei einem Beginn im
+ * Dezember (#2788).
  */
 export function sondervorauszahlungsPosten(input: {
   heute: string;
@@ -169,9 +171,10 @@ export function sondervorauszahlungsPosten(input: {
   foundedOn: string | null;
 }): LiquiditaetsPosten[] {
   const posten: LiquiditaetsPosten[] = [];
-  for (const year of jahreZwischen(input.heute, input.bis)) {
+  const laufend = kalenderjahr(input.heute);
+  for (const year of jahreZwischen(`${laufend - 1}-12-31`, input.bis)) {
     const termin = sondervorauszahlungTermin(input.frequencies, year, input.bundesland, input.foundedOn, dauerfristFromMonth(input.dauerfrist, year))?.datum;
-    if (!termin || termin > input.bis || input.gezahlt.has(year) || !dauerfristActive(input.dauerfrist, year)) continue;
+    if (!termin || kalenderjahr(termin) < laufend || termin > input.bis || input.gezahlt.has(year) || !dauerfristActive(input.dauerfrist, year)) continue;
     const eigene = input.dauerfrist.find((s) => s.year === year && s.sondervorauszahlung !== null);
     if (termin < input.heute && !(eigene && nachBankdatenBeginn(termin, input.bankdatenAb))) continue;
     const vorjahr = input.dauerfrist.filter((s) => s.year < year && s.active && s.sondervorauszahlung !== null).sort((a, b) => b.year - a.year)[0];

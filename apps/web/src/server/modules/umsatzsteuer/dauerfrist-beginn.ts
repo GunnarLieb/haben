@@ -5,6 +5,7 @@ import {
   dauerfristZeitraeume,
   ersterZeitraumNachAntrag,
   fromMonthOfPeriod,
+  kalenderjahrZeitraum,
   lastMonthOfPeriod,
   monthsOfPeriod,
   periodLabel,
@@ -15,7 +16,7 @@ import {
   type VatPeriod,
 } from "@haben/core";
 import type { Tx } from "../../db/index.ts";
-import { loadCompany } from "../stammdaten/index.ts";
+import { kleinunternehmerHistory, lastDayOfMonth, loadCompany } from "../stammdaten/index.ts";
 import { VatError } from "./vat.ts";
 import { loadFrequencies } from "./zeitraum.ts";
 
@@ -31,16 +32,26 @@ export const KEINE_BEI_VIERTELJAEHRLICH = "Bei vierteljährlicher Abgabe gibt es
 /**
  * Erster Zeitraum mit Verlängerung nach einem Antrag am `tag`: Besteht sie im Jahr schon, aus eigenem Eintrag oder dem
  * Vorjahr, bleibt es bei ihrem Beginn, auch mit einer berichtigten oder verspäteten Anmeldung. Sonst der erste, dessen
- * Termin noch aussteht; null, wenn alle vorbei sind.
+ * Termin noch aussteht; null, wenn alle vorbei sind. Nach einem Wechsel aus § 19 UStG im Jahr zählen nur die Zeiträume
+ * danach. Wer am Jahresende noch Kleinunternehmer ist, hat keine; dann zählen alle, sonst hieße es „zu spät“.
  */
-export function beginnNachAntrag(
+export async function beginnNachAntrag(
   settings: readonly DauerfristSetting[],
   frequencies: readonly VatFrequencySetting[],
   year: number,
   { bundesland, foundedOn }: Firma,
   tag: string,
-): VatPeriod | null {
-  if (!dauerfristActive(settings, year)) return ersterZeitraumNachAntrag(frequencies, year, { foundedOn, bundesland, tag });
+): Promise<VatPeriod | null> {
+  if (!dauerfristActive(settings, year)) {
+    const kleinunternehmerAm = await kleinunternehmerHistory();
+    const gewechselt = !kleinunternehmerAm(kalenderjahrZeitraum(year).bis);
+    return ersterZeitraumNachAntrag(
+      frequencies,
+      year,
+      { foundedOn, bundesland, tag },
+      (monat) => gewechselt && kleinunternehmerAm(lastDayOfMonth(monat.year, monat.month)),
+    );
+  }
   const fromMonth = dauerfristFromMonth(settings, year) ?? 1;
   return dauerfristZeitraeume(frequencies, year, foundedOn).find((period) => lastMonthOfPeriod(period).month >= fromMonth) ?? null;
 }

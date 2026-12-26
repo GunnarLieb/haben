@@ -95,6 +95,26 @@ describe("Offene Voranmeldungszeiträume", () => {
     ]);
   });
 
+  it("Dauerfrist erst ab einem späteren Zeitraum: die davor ohne Verlängerung (#2788)", () => {
+    const ab = (fromMonth: number, frequencies: VatFrequencySetting[], bis: string) =>
+      offeneUstZeitraeume({
+        ...basis,
+        bis,
+        ab: { year: 2026, month: 4 },
+        frequencies,
+        dauerfrist: [{ year: 2026, active: true, sondervorauszahlung: null, fromMonth }],
+      }).map((z) => [z.zeitraum.month, z.faellig]);
+    expect(ab(6, MONATLICH, "2026-08-31")).toEqual([
+      [4, "2026-05-11"],
+      [5, "2026-06-10"],
+      [6, "2026-08-10"],
+    ]);
+    expect(ab(7, QUARTAL, "2026-11-30")).toEqual([
+      [42, "2026-07-10"],
+      [43, "2026-11-10"],
+    ]);
+  });
+
   it("vierteljährlich, mit und ohne Dauerfrist", () => {
     const ohne = offeneUstZeitraeume({ ...basis, ab: { year: 2026, month: 10 }, frequencies: QUARTAL });
     expect(ohne.map((z) => [z.zeitraum.month, z.faellig, z.von, z.bis])).toEqual([[44, "2027-01-11", "2026-10-01", "2027-01-01"]]);
@@ -210,6 +230,28 @@ describe("Sondervorauszahlung", () => {
     const abApril: VatFrequencySetting[] = [...QUARTAL, { year: 2027, fromMonth: 4, frequency: "monatlich" }];
     expect(sondervorauszahlungsPosten({ ...basis, bis: "2027-06-30", dauerfrist: DAUERFRIST, frequencies: abApril })).toMatchObject([
       { datum: "2027-05-10", betrag: 110_000, sicherheit: "geschaetzt", text: "Sondervorauszahlung 2027" },
+    ]);
+  });
+
+  // Antrag vom 11.12.2026 bis 11.01.2027: gilt ab Dezember, fällig zum Termin der Voranmeldung für Dezember im Folgejahr
+  it("Beginn im Dezember: 2026 steht auch im Januar 2027 noch da, bis sie gezahlt ist, und verdrängt 2027 nicht (#2788)", () => {
+    const abDezember = { ...basis, dauerfrist: [{ year: 2026, active: true, sondervorauszahlung: 240_000, fromMonth: 12 }] };
+    const paare = (heute: string, gezahlt: number[] = []) =>
+      sondervorauszahlungsPosten({ ...abDezember, heute, gezahlt: new Set(gezahlt) }).map((p) => [p.text, p.datum, p.sicherheit]);
+    const beide = [
+      ["Sondervorauszahlung 2026", "2027-01-11", "fest"],
+      ["Sondervorauszahlung 2027", "2027-02-10", "geschaetzt"],
+    ];
+    expect(paare("2026-12-20")).toEqual(beide);
+    expect(paare("2027-01-05")).toEqual(beide);
+    // Nach dem Termin überfällig
+    expect(paare("2027-01-20")).toEqual(beide);
+    expect(paare("2027-01-20", [2026])).toEqual([beide[1]]);
+  });
+
+  it("eine offene aus dem Februar des Vorjahres kommt nach dem Jahreswechsel nicht dazu", () => {
+    expect(sondervorauszahlungsPosten({ ...basis, bankdatenAb: "2026-01-02", heute: "2027-01-05", dauerfrist: DAUERFRIST }).map((p) => p.text)).toEqual([
+      "Sondervorauszahlung 2027",
     ]);
   });
 

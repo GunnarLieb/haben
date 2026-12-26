@@ -65,7 +65,8 @@ function Erklaerung({ overview: { active, termin }, spaeter }: { overview: Overv
       )}
       {!active && spaeter && (
         <p className="small" style={{ margin: 0 }}>
-          Ein Antrag von heute gilt ab der Voranmeldung für {spaeter}. Für die Zeiträume davor ist der Termin vorbei (§ 48 Abs. 1 UStDV).
+          Ein Antrag von heute gilt ab der Voranmeldung für {spaeter}. Für die Zeiträume davor ist der Termin vorbei (§ 48 Abs. 1 UStDV). Hast du die
+          Verlängerung schon länger, trag sie zuerst unter „Außerhalb von Haben“ ein.
         </p>
       )}
     </>
@@ -133,7 +134,7 @@ export function DauerfristCard({ overview, setup }: { overview: Overview; setup:
       const notice = elsterNotice(
         kind,
         result,
-        `${monthly ? "Sondervorauszahlung angemeldet" : "Dauerfristverlängerung beantragt"} und für ${year} eingetragen${spaeter ? `, gilt ab der Voranmeldung für ${spaeter}` : ""}.`,
+        `${monthly ? "Sondervorauszahlung angemeldet" : "Dauerfristverlängerung beantragt"} und für ${year} eingetragen.`,
       );
       action.setNotice(result.euerHinweis && notice ? { tone: "info", text: `${notice.text}\n${result.euerHinweis}` } : notice);
     });

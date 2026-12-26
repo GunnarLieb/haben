@@ -7,6 +7,7 @@ import {
   dauerfristZeitraeume,
   ersterZeitraumNachAntrag,
   fromMonthOfPeriod,
+  gezahlteSondervorauszahlungen,
   sondervorauszahlungTermin,
   type DauerfristSetting,
 } from "./dauerfrist.ts";
@@ -139,5 +140,57 @@ describe("Abgabeart und Termin der Sondervorauszahlung ab dem Beginn (#2788)", (
   it("im Jahr der Gründung zählt der spätere von beiden", () => {
     expect(sondervorauszahlungTermin(MONATLICH, 2026, "BY", "2026-06-15", 8)?.datum).toBe("2026-09-10");
     expect(sondervorauszahlungTermin(MONATLICH, 2026, "BY", "2026-06-15", 3)?.datum).toBe("2026-07-10");
+  });
+});
+
+describe("Für welches Jahr eine Zahlung der Sondervorauszahlung zählt", () => {
+  const gezahlt = (fromMonth: number | null, zahlungen: [number, number][], foundedOn: string | null = null) => [
+    ...gezahlteSondervorauszahlungen({
+      zahlungen: new Map(zahlungen),
+      dauerfrist: [{ year: 2026, active: true, sondervorauszahlung: 240_000, fromMonth }],
+      frequencies: [{ year: 2024, fromMonth: 1, frequency: "monatlich" }],
+      bundesland: "BY",
+      foundedOn,
+    }),
+  ];
+
+  it("sonst das Jahr der Zahlung, auch bei einem Beginn im Lauf des Jahres", () => {
+    expect(
+      gezahlt(null, [
+        [2026, 240_000],
+        [2027, 240_000],
+      ]),
+    ).toEqual([2026, 2027]);
+    expect(gezahlt(null, [[2027, 240_000]])).toEqual([2027]);
+    // Beginn November: fällig am 10.12.2026, noch im selben Jahr
+    expect(gezahlt(11, [[2027, 240_000]])).toEqual([2027]);
+  });
+
+  it("Beginn oder Gründung im Dezember, fällig am 11.01.2027: eine Zahlung 2027 deckt zuerst 2026", () => {
+    expect(gezahlt(12, [[2027, 240_000]])).toEqual([2026]);
+    expect(gezahlt(null, [[2027, 240_000]], "2026-12-01")).toEqual([2026]);
+    // Beide Jahre im Januar und Februar gezahlt
+    expect(gezahlt(12, [[2027, 480_000]])).toEqual([2026, 2027]);
+  });
+
+  it("schon im Dezember ganz oder zum Teil gezahlt: nur der offene Rest kommt aus dem Folgejahr", () => {
+    expect(
+      gezahlt(12, [
+        [2026, 240_000],
+        [2027, 240_000],
+      ]),
+    ).toEqual([2026, 2027]);
+    expect(
+      gezahlt(12, [
+        [2026, 100_000],
+        [2027, 140_000],
+      ]),
+    ).toEqual([2026]);
+    expect(
+      gezahlt(12, [
+        [2026, 100_000],
+        [2027, 380_000],
+      ]),
+    ).toEqual([2026, 2027]);
   });
 });

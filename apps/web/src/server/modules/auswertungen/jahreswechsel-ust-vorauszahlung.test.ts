@@ -243,7 +243,7 @@ describe.skipIf(!testDatabaseUrl)("Jahreswechsel 2026/2027: Umsatzsteuer-Vorausz
 
       // Beginn erst mit der Voranmeldung für Dezember (#2788): Die für November war am 10.12. fällig, nicht am 10.01.; nur die
       // für Dezember verschiebt sich auf den 10.02.
-      it(`Dauerfristverlängerung ab Dezember: November und Dezember, gezahlt in den zehn Tagen, zählen im Zahlungsjahr (${fall})`, async () => {
+      it(`Dauerfristverlängerung ab Dezember: November, gezahlt in den zehn Tagen, zählt im Zahlungsjahr (${fall})`, async () => {
         await reset(versteuerung, kontenrahmen);
         await dauerfrist.saveDauerfrist(actor, { year: 2026, active: true, sondervorauszahlung: null, fromMonth: 12 });
         await umsatzImMonat("2026-11-02", "16.11.26");

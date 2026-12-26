@@ -1,5 +1,4 @@
 import {
-  ACCOUNTS,
   dauerfristActive,
   dauerfristActiveAt,
   dauerfristFrequency,
@@ -17,10 +16,9 @@ import {
   type VatFrequency,
   type VatFrequencySetting,
   type VatPeriod,
-  kalenderjahrZeitraum,
 } from "@haben/core";
 import { buildDauerfristXml, type ElsterClient, type ElsterResult } from "@haben/elster";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gt } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { beginnDerBuecher } from "../buchhaltung/index.ts";
@@ -31,6 +29,7 @@ import { VatError } from "./vat.ts";
 import { abgegebeneZeitraeume, loadFrequencies } from "./zeitraum.ts";
 import { beginnNachAntrag, beginnVonHand, KEINE_BEI_VIERTELJAEHRLICH, type Firma } from "./dauerfrist-beginn.ts";
 import { dauerfristEuerHinweis } from "./dauerfrist-euer-hinweis.ts";
+import { ladeGezahlteSondervorauszahlungen } from "./sondervorauszahlung-gezahlt.ts";
 
 /*
  * Dauerfristverlängerung (§ 46–48 UStDV): Antrag bzw. Anmeldung der Sondervorauszahlung über ELSTER (USt 1 H), der Stand
@@ -68,16 +67,13 @@ export interface DauerfristInput {
  * „Umsatzsteuer-Vorauszahlungen 1/11“)? Ein nur von Hand eingetragener Stand lässt sich dagegen zurücknehmen.
  */
 async function sondervorauszahlungFiled(tx: Tx, year: number): Promise<boolean> {
-  const [row] = await tx.execute<{ filed: boolean }>(sql`
-    select exists (
-      select 1 from vat_extension_submissions s
-      where s.year = ${year} and s.kind = 'send' and s.ok and coalesce(s.kz38, 0) > 0
-    ) or exists (
-      select 1 from journal_lines l join journal_entries e on e.id = l.entry_id
-      where e.date >= ${kalenderjahrZeitraum(year).von} and e.date <= ${kalenderjahrZeitraum(year).bis}
-        and l.account = case e.kontenrahmen when 'SKR03' then ${ACCOUNTS.SKR03.sondervorauszahlung} else ${ACCOUNTS.SKR04.sondervorauszahlung} end
-    ) as filed`);
-  return Boolean(row?.filed);
+  const s = schema.vatExtensionSubmissions;
+  const [gesendet] = await tx
+    .select({ id: s.id })
+    .from(s)
+    .where(and(eq(s.year, year), eq(s.kind, "send"), eq(s.ok, true), gt(s.kz38, 0)))
+    .limit(1);
+  return gesendet !== undefined || (await ladeGezahlteSondervorauszahlungen(year, await loadDauerfrist(tx), tx)).has(year);
 }
 
 /**
@@ -93,13 +89,12 @@ export async function saveDauerfrist(actor: string, input: DauerfristInput): Pro
     const values = { active: input.active, sondervorauszahlung: input.active ? input.sondervorauszahlung : null, fromMonth, updatedAt: new Date() };
     // Die Sondervorauszahlung wird in der letzten Voranmeldung angerechnet, für die die Verlängerung gilt (§ 48 Abs. 4
     // UStDV). Ein Ende im Lauf des Jahres bildet Haben nicht ab; beendet würde sie aus Kz 39 und dem Vorauszahlungssoll fallen.
-    // Ein Beginn erst nach den monatlichen Zeiträumen ließe sie ebenso wegfallen (#2788)
+    // Ohne Betrag gespeichert, weil der Beginn oder das ganze Jahr nicht mehr monatlich ist, fiele sie ebenso weg (#2788)
     const [own] = await tx.select().from(schema.vatExtensions).where(eq(schema.vatExtensions.year, input.year)).for("update");
-    const faelltWeg = !input.active || (fromMonth !== null && input.sondervorauszahlung === null);
-    if (faelltWeg && own?.active && (own.sondervorauszahlung ?? 0) > 0 && (await sondervorauszahlungFiled(tx, input.year))) {
+    if (values.sondervorauszahlung === null && own?.active && (own.sondervorauszahlung ?? 0) > 0 && (await sondervorauszahlungFiled(tx, input.year))) {
       throw new VatError(
         input.active
-          ? `Für ${input.year} ist eine Sondervorauszahlung angemeldet; ohne sie lässt sich der Beginn nicht ändern. Wähle einen monatlichen Zeitraum.`
+          ? `Für ${input.year} ist eine Sondervorauszahlung angemeldet; die letzte Voranmeldung des Jahres rechnet sie an, deshalb bleibt sie eingetragen. Wähle einen Beginn mit monatlicher Abgabe oder lass den Stand, wie er ist.`
           : `Für ${input.year} ist eine Sondervorauszahlung angemeldet; die Verlängerung lässt sich erst ab dem Folgejahr beenden. Endet sie im Lauf des Jahres, rechnet das Finanzamt die Sondervorauszahlung in der letzten Voranmeldung davor an.`,
       );
     }
@@ -230,7 +225,7 @@ export async function dauerfristOverview(year: number, frequencies: VatFrequency
     sondervorauszahlungVorschlag(year, frequencies, firma.foundedOn),
   ]);
   const { bundesland, foundedOn } = firma;
-  const beginn = beginnNachAntrag(settings, frequencies, year, firma, heute);
+  const beginn = await beginnNachAntrag(settings, frequencies, year, firma, heute);
   const fromMonth = beginn && fromMonthOfPeriod(frequencies, foundedOn, beginn);
   const termin = (ab: number | null) => sondervorauszahlungTermin(frequencies, year, bundesland, foundedOn, ab);
   return {
@@ -330,7 +325,7 @@ export async function submitDauerfrist(
         dauerfristSubmissions(options.year),
         loadCompany(),
       ]);
-      const beginn = beginnNachAntrag(settings, frequencies, options.year, company, heute);
+      const beginn = await beginnNachAntrag(settings, frequencies, options.year, company, heute);
       const fromMonth = beginn && fromMonthOfPeriod(frequencies, company.foundedOn, beginn);
       const problem = antragProblem(
         dauerfristFrequency(frequencies, options.year, company.foundedOn, fromMonth),

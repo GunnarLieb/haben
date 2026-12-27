@@ -35,12 +35,14 @@ function standText(overview: Overview): string {
 
 /**
  * Wann die Sondervorauszahlung zu zahlen ist: beim ersten Antrag gleichzeitig (§ 48 Abs. 1 Satz 5 UStDV), in den Folgejahren
- * bis zum Termin (Abs. 2). Vor einem Antrag im Lauf des Jahres nennt der Satz davor schon den Zeitraum, um dessen Termin es geht.
+ * bis zum Termin (Abs. 2). Vor einem Antrag im Lauf des Jahres nennt der Satz davor meist schon den Zeitraum, um dessen Termin
+ * es geht; anders, wenn die Verlängerung mit einem Quartal beginnt und die Abgabe danach monatlich wird.
  */
 function zahlungText(overview: Overview, termin: NonNullable<Overview["termin"]>): string {
   const ohneVerlaengerung = `, dem Termin der Voranmeldung für ${periodLabel(termin.zeitraum)} ohne die Verlängerung`;
   if (overview.active) return `Melde und zahle sie bis zum ${formatDate(termin.datum)}${ohneVerlaengerung}.`;
-  return `Melde sie mit dem Antrag an und zahle sie gleichzeitig; fällig ist sie spätestens am ${formatDate(termin.datum)}${spaetererBeginn(overview) ? "" : ohneVerlaengerung}.`;
+  const genannt = spaetererBeginn(overview) !== null && overview.beginn?.month === termin.zeitraum.month;
+  return `Melde sie mit dem Antrag an und zahle sie gleichzeitig; fällig ist sie spätestens am ${formatDate(termin.datum)}${genannt ? "" : ohneVerlaengerung}.`;
 }
 
 /** Solange ein Antrag noch gilt: ab wann, wenn nicht das ganze Jahr, dann was die Verlängerung kostet und bis wann */

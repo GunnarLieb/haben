@@ -98,6 +98,15 @@ describe.skipIf(!testDatabaseUrl)("Gezahlte Sondervorauszahlung (Postgres, #2788
         expect(await offen("2027-01-09")).toEqual([["Sondervorauszahlung 2027", "2027-02-10"]]);
       }, 60_000);
 
+      // Die Gegenbuchung darf die echte Zahlung im selben Jahr nicht mindern
+      it("Beginn Dezember, Zuordnung im Januar aufgehoben, danach 2026 und 2027 gezahlt: nichts mehr offen", async () => {
+        await vonHand(12);
+        await zugeordnetUndAufgehoben("2027-01-08");
+        await buchen("2027-01-08", konto, geldkonto);
+        await buchen("2027-02-05", konto, geldkonto);
+        expect(await offen("2027-02-06")).toEqual([]);
+      }, 60_000);
+
       it("eine Erstattung für das Vorjahr ist keine Zahlung", async () => {
         await vonHand(null);
         await buchen("2026-01-20", geldkonto, konto);

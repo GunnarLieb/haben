@@ -109,6 +109,18 @@ describe("Dauerfristverlängerung: Beginn im Lauf des Jahres (#2788)", () => {
     expect(html).toContain("Die Verlängerung gilt dann für alle Voranmeldungen 2026. Termin der Sondervorauszahlung: 10.02.2026.");
   });
 
+  // Antrag im Mai: Er gilt ab dem 2. Quartal (Termin 10.07.), die Sondervorauszahlung richtet sich nach Juli (§ 48 Abs. 1 UStDV)
+  it("vierteljährlich, ab Juli monatlich: nennt den Monat zum Termin der Sondervorauszahlung, weil er nicht der Beginn ist", () => {
+    const quartale = [41, 42].map((month, i) => ({ period: { year: 2026, month }, fromMonth: i === 0 ? null : 4, termin: "2026-08-10" }));
+    const html = karte(null, {
+      beginn: { year: 2026, month: 42 },
+      termin: { zeitraum: { year: 2026, month: 7 }, datum: "2026-08-10" },
+      zeitraeume: [...quartale, ...monate.slice(6)],
+    });
+    expect(html).toContain("gilt sie ab der Voranmeldung für das 2. Quartal 2026;");
+    expect(html).toContain("fällig ist sie spätestens am 10.08.2026, dem Termin der Voranmeldung für Juli 2026 ohne die Verlängerung.");
+  });
+
   it("eingetragen: Stand und Auswahl nennen Juni", () => {
     const html = karte(null, { ...abJuni, active: true, own: eintrag });
     expect(html).toContain(

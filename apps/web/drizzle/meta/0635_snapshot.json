@@ -1,5 +1,5 @@
 {
-  "id": "3583efce-3515-45c9-8e7f-a58cb9690e20",
+  "id": "cf5f3c46-7734-4265-bd5c-c8ffc0b360f6",
   "prevId": "156d243f-a176-4254-962b-1280d14ce90e",
   "version": "7",
   "dialect": "postgresql",
@@ -7014,6 +7014,13 @@
         },
         "funktion": {
           "name": "funktion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "abteilung": {
+          "name": "abteilung",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -29201,12 +29208,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "from_month": {
-          "name": "from_month",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -29220,12 +29221,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "vat_extensions_from_month": {
-          "name": "vat_extensions_from_month",
-          "value": "\"vat_extensions\".\"from_month\" between 1 and 12"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.vat_frequencies": {

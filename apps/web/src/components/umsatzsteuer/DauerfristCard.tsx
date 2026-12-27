@@ -56,7 +56,7 @@ function Erklaerung({ overview: { active, beginn, termin }, spaeter }: { overvie
     <>
       {termin ? (
         <p className="small muted" style={{ margin: 0 }}>
-          Einen Monat mehr Zeit, dafür zahlst du einmal im Jahr vorab ein Elftel der Vorauszahlungen des Vorjahres: die Sondervorauszahlung (§ 47, 48 UStDV).
+          Einen Monat mehr Zeit, dafür zahlst du einmal im Jahr vorab ein Elftel der Vorauszahlungen des Vorjahres: die Sondervorauszahlung (§ 47, 48 UStDV).{" "}
           {beginn
             ? `Melde ${active ? "" : "sie mit dem Antrag an "}und ${zahleSie(active, termin.datum)}, dem Termin der Voranmeldung für ${periodLabel(termin.zeitraum)} ohne die Verlängerung; in der`
             : "In der"}{" "}

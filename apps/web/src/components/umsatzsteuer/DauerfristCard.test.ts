@@ -92,7 +92,7 @@ describe("Dauerfristverlängerung: Beginn im Lauf des Jahres (#2788)", () => {
     const html = karte(null, abJuni);
     // Beim ersten Antrag ist die Sondervorauszahlung gleichzeitig zu zahlen (§ 48 Abs. 1 Satz 5 UStDV)
     expect(html).toContain(
-      "Melde sie mit dem Antrag an und zahle sie gleichzeitig, spätestens bis zum 10.07.2026, dem Termin der Voranmeldung für Juni 2026 ohne die Verlängerung;",
+      "(§ 47, 48 UStDV). Melde sie mit dem Antrag an und zahle sie gleichzeitig, spätestens bis zum 10.07.2026, dem Termin der Voranmeldung für Juni 2026 ohne die Verlängerung;",
     );
     expect(html).toContain("Ein Antrag von heute gilt ab der Voranmeldung für Juni 2026.");
     expect(html).toContain('<option value="" selected="">Januar 2026</option>');
@@ -102,7 +102,7 @@ describe("Dauerfristverlängerung: Beginn im Lauf des Jahres (#2788)", () => {
   it("eingetragen: Stand und Auswahl nennen Juni", () => {
     const html = karte(null, { ...abJuni, active: true, own: eintrag });
     expect(html).toContain("Besteht ab der Voranmeldung für Juni 2026, Sondervorauszahlung 2.400,00 €.");
-    expect(html).toContain("Melde und zahle sie bis zum 10.07.2026, dem Termin der Voranmeldung für Juni 2026 ohne die Verlängerung;");
+    expect(html).toContain("(§ 47, 48 UStDV). Melde und zahle sie bis zum 10.07.2026, dem Termin der Voranmeldung für Juni 2026 ohne die Verlängerung;");
     expect(html).not.toContain("Ein Antrag von heute");
     expect(html).toContain('<option value="6" selected="">Juni 2026</option>');
     expect(html).toContain("Die Voranmeldungen davor bleiben am 10. nach Ablauf des Zeitraums fällig. Sondervorauszahlung bis zum 10.07.2026.");
@@ -127,7 +127,7 @@ describe("Dauerfristverlängerung: Beginn im Lauf des Jahres (#2788)", () => {
     // Ohne Beginn nennt die Übersicht den Termin für das ganze Jahr
     const html = karte(null, { zeitraeume: monate, beginn: null });
     expect(html).not.toContain("dem Termin der Voranmeldung");
-    expect(html).toContain("In der letzten Voranmeldung des Jahres wird sie abgezogen (Kz 39).");
+    expect(html).toContain("(§ 47, 48 UStDV). In der letzten Voranmeldung des Jahres wird sie abgezogen (Kz 39).");
     expect(html).toContain("Für einen Antrag für 2026 ist es zu spät");
     expect(html).not.toContain("Über ERiC senden");
     expect(html).toContain("Stand speichern");

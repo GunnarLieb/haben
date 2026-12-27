@@ -47,14 +47,19 @@ function standText({ year, active, own }: Overview, spaeter: string | null): str
     : `Besteht für ${year}${betrag}. Voranmeldungen sind einen Monat später fällig.`;
 }
 
-/** Was die Verlängerung kostet und bis wann; dazu, ab wann ein Antrag im Lauf des Jahres noch gilt (`spaeter`) */
-function Erklaerung({ overview: { active, termin }, spaeter }: { overview: Overview; spaeter: string | null }) {
+/** Beim ersten Antrag ist gleichzeitig zu zahlen (§ 48 Abs. 1 Satz 5 UStDV), in den Folgejahren bis zum Termin (Abs. 2) */
+const zahleSie = (active: boolean, datum: string) => `zahle sie ${active ? "" : "gleichzeitig, spätestens "}bis zum ${formatDate(datum)}`;
+
+/** Was die Verlängerung kostet und bis wann, solange ein Antrag noch gilt; dazu, ab wann er im Lauf des Jahres gilt (`spaeter`) */
+function Erklaerung({ overview: { active, beginn, termin }, spaeter }: { overview: Overview; spaeter: string | null }) {
   return (
     <>
       {termin ? (
         <p className="small muted" style={{ margin: 0 }}>
           Einen Monat mehr Zeit, dafür zahlst du einmal im Jahr vorab ein Elftel der Vorauszahlungen des Vorjahres: die Sondervorauszahlung (§ 47, 48 UStDV).
-          Melde und zahle sie bis zum {formatDate(termin.datum)}, dem Termin der Voranmeldung für {periodLabel(termin.zeitraum)} ohne die Verlängerung; in der
+          {beginn
+            ? `Melde ${active ? "" : "sie mit dem Antrag an "}und ${zahleSie(active, termin.datum)}, dem Termin der Voranmeldung für ${periodLabel(termin.zeitraum)} ohne die Verlängerung; in der`
+            : "In der"}{" "}
           letzten Voranmeldung des Jahres wird sie abgezogen (Kz 39).
         </p>
       ) : (
@@ -181,7 +186,7 @@ export function DauerfristCard({ overview, setup }: { overview: Overview; setup:
           lockedHint={overview.unklar ? ERST_KLAEREN : undefined}
           bestaetigung={{
             titel: monthly ? "Sondervorauszahlung verbindlich senden?" : "Antrag auf Dauerfristverlängerung verbindlich senden?",
-            text: `Der Antrag geht an das Finanzamt${monthly ? ` und meldet die Sondervorauszahlung an; zahle sie bis zum ${formatDate(termin.datum)}` : ""}.`,
+            text: `Der Antrag geht an das Finanzamt${monthly ? ` und meldet die Sondervorauszahlung an; ${zahleSie(overview.active, termin.datum)}` : ""}.`,
             fakten: [
               { label: "Meldung", value: monthly ? "Sondervorauszahlung" : "Antrag auf Dauerfristverlängerung" },
               { label: "Zeitraum", value: String(year) },

@@ -72,7 +72,11 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung ab einem Zeitraum im 
     const fake = new EricGeprueftClient();
     return { validate: (xml) => fake.validate(xml), send: (...args) => fake.send(...args), fetchPostfach: (...args) => fake.fetchPostfach(...args) };
   };
-  const antrag = (tag: string, sondervorauszahlung: number | null, angaben: { year?: number; berichtigt?: boolean; kind?: "send" | "validate" } = {}) =>
+  const antrag = (
+    tag: string,
+    sondervorauszahlung: number | null,
+    angaben: { year?: number; berichtigt?: boolean; kind?: "send" | "validate"; gezeigterBeginn?: number } = {},
+  ) =>
     dauerfrist.submitDauerfrist(
       actor,
       eric(),
@@ -274,6 +278,32 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung ab einem Zeitraum im 
     expect(await eintrag()).toMatchObject({ fromMonth: 7 });
     expect(await frist("svz-2026", "2026-07-03")).toMatchObject({ datum: "2026-08-10" });
     await leeren(sql)`truncate kleinunternehmer_changes`;
+  }, 60_000);
+
+  // Wer das ganze Jahr Kleinunternehmer ist, gibt keine Voranmeldung ab: Der Antrag ist nicht „zu spät“, der Beginn folgt den Terminen
+  it("das ganze Jahr Kleinunternehmer: Der Beginn richtet sich nach dem Tag, wie bei allen anderen", async () => {
+    await firma("SKR03", "ist");
+    await leeren(sql)`truncate kleinunternehmer_changes`;
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      await tx`insert into kleinunternehmer_changes (id, effective_date, kleinunternehmer, explicit_date, source) values (1, '2025-01-01', true, false, 'setting')`;
+    });
+    expect((await uebersicht(2026, ANTRAGSTAG)).beginn).toEqual({ year: 2026, month: 6 });
+    await leeren(sql)`truncate kleinunternehmer_changes`;
+  }, 60_000);
+
+  // Die Rückfrage vor dem Senden nennt den Beginn vom Laden der Seite; über Nacht kann sein Termin verstreichen
+  it("gilt der Antrag inzwischen ab einem anderen Zeitraum als angezeigt, geht er nicht raus", async () => {
+    await firma("SKR03", "ist");
+    for (const kind of ["validate", "send"] as const) {
+      await expect(antrag("2026-07-11", 240_000, { kind, gezeigterBeginn: 6 })).rejects.toThrow(
+        "Der Antrag gilt inzwischen ab der Voranmeldung für Juli 2026. Lade die Seite neu und prüfe die Angaben.",
+      );
+    }
+    expect((await uebersicht(2026, "2026-07-11")).submissions).toEqual([]);
+    expect(await dauerfrist.loadDauerfrist()).toEqual([]);
+    expect((await antrag("2026-07-10", 240_000, { gezeigterBeginn: 6 })).ok).toBe(true);
+    expect(await eintrag()).toMatchObject({ fromMonth: 6 });
   }, 60_000);
 
   it("nach dem letzten Termin des Jahres kein Antrag mehr, mit Weg für eine schon bestehende Verlängerung", async () => {

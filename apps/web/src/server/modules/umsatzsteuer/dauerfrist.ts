@@ -6,7 +6,9 @@ import {
   fehlendeVoranmeldungen,
   filingPeriodsOfYear,
   fromMonthOfPeriod,
+  isQuarter,
   monateMitTaetigkeit,
+  periodLabel,
   sondervorauszahlung,
   sondervorauszahlungFor,
   sondervorauszahlungTermin,
@@ -251,6 +253,8 @@ export interface DauerfristSubmitOptions {
   /** Bei monatlicher Abgabe Pflicht (volle Euro), bei vierteljährlicher leer */
   sondervorauszahlung: Cents | null;
   berichtigt: boolean;
+  /** Beginn (`VatPeriod.month`), den die Seite vor dem Senden zeigt; gilt der Antrag inzwischen ab einem anderen, geht er nicht raus */
+  gezeigterBeginn?: number | undefined;
   pin?: string;
   herstellerId?: string;
 }
@@ -259,7 +263,10 @@ export interface DauerfristSubmitOptions {
 function antragProblem(frequency: VatFrequency, beginn: VatPeriod | null, options: DauerfristSubmitOptions, sentBefore: boolean): string | null {
   if (frequency === "keine") return `Für ${options.year} ist keine Voranmeldung eingestellt; eine Dauerfristverlängerung braucht es dann nicht.`;
   if (!beginn) {
-    return `Für ${options.year} ist es für den Antrag zu spät: Der Termin der letzten Voranmeldung des Jahres ist vorbei (§ 48 Abs. 1 UStDV). Bestand die Verlängerung schon, trage sie unter „Außerhalb von Haben“ ein.`;
+    return `Für ${options.year} ist es für den Antrag zu spät: Der Termin der letzten Voranmeldung des Jahres ist vorbei (§ 48 Abs. 1 UStDV). Bestand die Verlängerung schon, trag sie unter „Außerhalb von Haben“ ein.`;
+  }
+  if (options.gezeigterBeginn !== undefined && options.gezeigterBeginn !== beginn.month) {
+    return `Der Antrag gilt inzwischen ab der Voranmeldung für ${isQuarter(beginn) ? "das " : ""}${periodLabel(beginn)}. Lade die Seite neu und prüfe die Angaben.`;
   }
   if (frequency === "monatlich" && options.sondervorauszahlung === null) {
     return "Bei monatlicher Abgabe gehört zum Antrag die Sondervorauszahlung (§ 47 UStDV), notfalls 0 €.";

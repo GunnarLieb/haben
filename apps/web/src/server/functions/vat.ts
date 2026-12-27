@@ -316,6 +316,8 @@ export const submitVatDauerfrist = createServerFn({ method: "POST" })
       pin: z.string().max(64).optional(),
       sondervorauszahlung: svzSchema,
       berichtigt: z.boolean(),
+      // Monat oder Quartal (41 bis 44) wie in VatPeriod
+      gezeigterBeginn: z.number().int().min(1).max(44).optional(),
     }),
   )
   .handler(({ data, context }) =>

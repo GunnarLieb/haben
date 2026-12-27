@@ -1,25 +1,12 @@
-import { amountError, formatDecimal, formatEuro, isQuarter, parseEuro, periodLabel, periodsLabel, type VatPeriod } from "@haben/core";
-import { useRouter } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { elsterNotice, ELSTER_KIND_LABEL, type ElsterKind } from "../../lib/elster.ts";
+import { formatEuro, periodLabel, periodsLabel } from "@haben/core";
+import { ELSTER_KIND_LABEL } from "../../lib/elster.ts";
 import { formatDate } from "../../lib/format.ts";
-import { useAction } from "../../lib/use-action.ts";
 import { ElsterSubmit, type ElsterSetup } from "../ElsterSubmit.tsx";
 import { ERST_KLAEREN, UebermittlungKlaeren } from "../UebermittlungKlaeren.tsx";
 import { HistoryList, outcomeError, outcomeStatus, outcomeTicket } from "../HistoryList.tsx";
-import { saveVatDauerfrist, submitVatDauerfrist, type getVatPeriod } from "../../server/functions/vat.ts";
 import { Field } from "../Field.tsx";
-import { useElsterAuftrag } from "../../lib/use-elster-auftrag.ts";
-import { DauerfristVonHand, eingetragen, type VonHand } from "./DauerfristVonHand.tsx";
-
-type Overview = Awaited<ReturnType<typeof getVatPeriod>>["dauerfrist"];
-
-/** Volle Euro für Kz 38: „4000“ oder „4.000,00“; Cent sind nicht erlaubt */
-function wholeEuros(value: string): number | null {
-  const cents = parseEuro(value);
-  return cents !== null && cents >= 0 && cents % 100 === 0 ? cents : null;
-}
+import { BETRAG_NAME, betragFehler, spaetererBeginn, useDauerfristFormular, type DauerfristFormular, type Overview } from "./dauerfrist-formular.ts";
+import { DauerfristVonHand } from "./DauerfristVonHand.tsx";
 
 /**
  * Wie der Vorschlag zustande kommt. Fehlen gesendete Voranmeldungen des Vorjahres, etwa die für Dezember, die mit der
@@ -35,62 +22,100 @@ function vorschlagHinweis(vorschlag: NonNullable<Overview["vorschlag"]>, year: n
   return vorschlag.fehlend.length === 0 ? herkunft : `${herkunft} Unvollständig, ${nachholen}`;
 }
 
-/** „Juni 2026“ oder „das 3. Quartal 2026“, nach „Voranmeldung für“ */
-const fuerZeitraum = (period: VatPeriod) => `${isQuarter(period) ? "das " : ""}${periodLabel(period)}`;
-
-/** Stand für das Jahr; beginnt die Verlängerung im Lauf des Jahres, mit dem ersten Zeitraum (`spaeter`, #2788) */
-function standText({ year, active, own }: Overview, spaeter: string | null): string {
+/** Stand für das Jahr; beginnt die Verlängerung im Lauf des Jahres, mit dem ersten Zeitraum (#2788) */
+function standText(overview: Overview): string {
+  const { year, active, own } = overview;
   if (!active) return "Nicht eingetragen. Voranmeldungen sind am 10. nach Ablauf des Zeitraums fällig.";
   const betrag = own?.sondervorauszahlung ? `, Sondervorauszahlung ${formatEuro(own.sondervorauszahlung)}` : "";
+  const spaeter = spaetererBeginn(overview);
   return spaeter
-    ? `Besteht ab der Voranmeldung für ${spaeter}${betrag}. Ab dieser sind Voranmeldungen einen Monat später fällig.`
+    ? `Besteht ab der Voranmeldung für ${spaeter}${betrag}. Von da an sind Voranmeldungen einen Monat später fällig.`
     : `Besteht für ${year}${betrag}. Voranmeldungen sind einen Monat später fällig.`;
 }
 
-/** Beim ersten Antrag ist gleichzeitig zu zahlen (§ 48 Abs. 1 Satz 5 UStDV), in den Folgejahren bis zum Termin (Abs. 2) */
-const zahleSie = (active: boolean, datum: string) => `zahle sie ${active ? "" : "gleichzeitig, spätestens "}bis zum ${formatDate(datum)}`;
+/**
+ * Wann die Sondervorauszahlung zu zahlen ist: beim ersten Antrag gleichzeitig (§ 48 Abs. 1 Satz 5 UStDV), in den Folgejahren
+ * bis zum Termin (Abs. 2). Vor einem Antrag im Lauf des Jahres nennt der Satz davor schon den Zeitraum, um dessen Termin es geht.
+ */
+function zahlungText(overview: Overview, termin: NonNullable<Overview["termin"]>): string {
+  const ohneVerlaengerung = `, dem Termin der Voranmeldung für ${periodLabel(termin.zeitraum)} ohne die Verlängerung`;
+  if (overview.active) return `Melde und zahle sie bis zum ${formatDate(termin.datum)}${ohneVerlaengerung}.`;
+  return `Melde sie mit dem Antrag an und zahle sie gleichzeitig; fällig ist sie spätestens am ${formatDate(termin.datum)}${spaetererBeginn(overview) ? "" : ohneVerlaengerung}.`;
+}
 
-/** Was die Verlängerung kostet und bis wann, solange ein Antrag noch gilt; dazu, ab wann er im Lauf des Jahres gilt (`spaeter`) */
-function Erklaerung({ overview: { active, beginn, termin }, spaeter }: { overview: Overview; spaeter: string | null }) {
+/** Solange ein Antrag noch gilt: ab wann, wenn nicht das ganze Jahr, dann was die Verlängerung kostet und bis wann */
+function Erklaerung({ overview }: { overview: Overview }) {
+  const { active, termin, unklar } = overview;
+  const spaeter = spaetererBeginn(overview);
   return (
     <>
-      {termin ? (
-        <p className="small muted" style={{ margin: 0 }}>
-          Einen Monat mehr Zeit, dafür zahlst du einmal im Jahr vorab ein Elftel der Vorauszahlungen des Vorjahres: die Sondervorauszahlung (§ 47, 48 UStDV).{" "}
-          {beginn
-            ? `Melde ${active ? "" : "sie mit dem Antrag an "}und ${zahleSie(active, termin.datum)}, dem Termin der Voranmeldung für ${periodLabel(termin.zeitraum)} ohne die Verlängerung; in der`
-            : "In der"}{" "}
-          letzten Voranmeldung des Jahres wird sie abgezogen (Kz 39).
-        </p>
-      ) : (
-        <p className="small muted" style={{ margin: 0 }}>
-          Bei vierteljährlicher Abgabe beantragst du die Verlängerung einmal, ohne Sondervorauszahlung; sie gilt, bis du sie zurücknimmst oder das Finanzamt sie
-          widerruft.
-        </p>
-      )}
       {!active && spaeter && (
         <p className="small" style={{ margin: 0 }}>
-          Ein Antrag von heute gilt ab der Voranmeldung für {spaeter}. Für die Zeiträume davor ist der Termin vorbei (§ 48 Abs. 1 UStDV). Hast du die
-          Verlängerung schon länger, trag sie zuerst unter „Außerhalb von Haben“ ein.
+          Beantragst du die Verlängerung heute, gilt sie ab der Voranmeldung für {spaeter}; für die Zeiträume davor ist der Termin vorbei (§ 48 Abs. 1 UStDV).
+          {!unklar && " Hast du sie schon länger, trag sie zuerst unter „Außerhalb von Haben“ ein."}
         </p>
       )}
+      <p className="small muted" style={{ margin: 0 }}>
+        {termin
+          ? `Einen Monat mehr Zeit, dafür zahlst du einmal im Jahr vorab ein Elftel der Vorauszahlungen des Vorjahres: die Sondervorauszahlung (§ 47, 48 UStDV). ${zahlungText(overview, termin)} In der letzten Voranmeldung des Jahres wird sie abgezogen (Kz 39).`
+          : "Bei vierteljährlicher Abgabe beantragst du die Verlängerung einmal, ohne Sondervorauszahlung; sie gilt, bis du sie zurücknimmst oder das Finanzamt sie widerruft."}
+      </p>
     </>
   );
 }
 
-function Betragsfeld({ overview: { year, vorschlag }, amount, onAmount }: { overview: Overview; amount: string; onAmount: (amount: string) => void }) {
-  const lesbar = wholeEuros(amount) !== null;
+/** Kz 38 für den Antrag, mit dem Vorschlag aus dem Vorjahr */
+function Antragsbetrag({ overview: { year, vorschlag, sent }, formular }: { overview: Overview; formular: DauerfristFormular }) {
+  const { busy, amount, setAmount, berichtigt, setBerichtigt } = formular;
+  const fehler = betragFehler(amount);
   const hinweis = vorschlag
     ? vorschlagHinweis(vorschlag, year)
     : "Ohne Vorjahr: ein Elftel der zu erwartenden Vorauszahlungen dieses Jahres (§ 47 Abs. 3 UStDV).";
   return (
-    <Field
-      label="Sondervorauszahlung (Kz 38, volle Euro)"
-      error={lesbar ? undefined : amountError("die Sondervorauszahlung in vollen Euro", 400_000)}
-      hint={lesbar ? hinweis : undefined}
-    >
-      {(control) => <input {...control} inputMode="decimal" value={amount} onChange={(e) => onAmount(e.target.value)} />}
-    </Field>
+    <fieldset className="stack fieldset-plain" disabled={busy}>
+      <Field label={BETRAG_NAME} error={fehler ?? undefined} hint={fehler ? undefined : hinweis}>
+        {(control) => <input {...control} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />}
+      </Field>
+      {sent && (
+        <label className="checkbox">
+          <input type="checkbox" checked={berichtigt} onChange={(e) => setBerichtigt(e.target.checked)} />
+          Berichtigte Anmeldung (Kz 10)
+        </label>
+      )}
+    </fieldset>
+  );
+}
+
+/** Antrag über ELSTER (USt 1 H), bei monatlicher Abgabe zugleich die Anmeldung der Sondervorauszahlung */
+function Antrag({ overview, setup, formular }: { overview: Overview; setup: ElsterSetup & { companyIssues: string[] }; formular: DauerfristFormular }) {
+  const { year, active, termin, unklar } = overview;
+  const { antrag, manual, betrag } = formular;
+  const spaeter = spaetererBeginn(overview);
+  const zahlung =
+    termin &&
+    ` und meldet die Sondervorauszahlung an. ${active ? "Zahle sie bis zum" : "Zahle sie gleichzeitig; fällig ist sie spätestens am"} ${formatDate(termin.datum)}`;
+  return (
+    <ElsterSubmit
+      setup={setup}
+      className="stack"
+      title={termin ? "Sondervorauszahlung an ELSTER" : "Antrag an ELSTER"}
+      ready={setup.companyIssues.length === 0 && !manual.busy && (!termin || betrag !== null)}
+      busy={antrag.busy}
+      notice={antrag.notice}
+      lockedHint={unklar ? ERST_KLAEREN : undefined}
+      bestaetigung={{
+        titel: termin ? "Sondervorauszahlung verbindlich senden?" : "Antrag auf Dauerfristverlängerung verbindlich senden?",
+        text: `Der Antrag geht an das Finanzamt${zahlung ?? ""}.`,
+        fakten: [
+          { label: "Meldung", value: termin ? "Sondervorauszahlung" : "Antrag auf Dauerfristverlängerung" },
+          { label: "Zeitraum", value: String(year) },
+          ...(!active && spaeter ? [{ label: "Gilt ab", value: `Voranmeldung für ${spaeter}` }] : []),
+          ...(termin && betrag !== null ? [{ label: "Betrag", value: formatEuro(betrag), strong: true }] : []),
+        ],
+      }}
+      footer="Antrag auf Dauerfristverlängerung (USt 1 H) über ERiC. Das Übertragungsprotokoll wird als PDF abgelegt."
+      onSubmit={formular.senden}
+    />
   );
 }
 
@@ -99,27 +124,12 @@ function Betragsfeld({ overview: { year, vorschlag }, amount, onAmount }: { over
  * Sondervorauszahlung mit dem Vorschlag aus den Vorauszahlungen des Vorjahres; dazu der Eintrag von Hand, wenn der Antrag
  * außerhalb von Haben gestellt wurde oder die Verlängerung endet. Monatlich ist ein Jahr, sobald einer seiner Zeiträume
  * ab der Gründung monatlich ist (`dauerfristFrequency`, #2648); genau dann gibt es einen Termin für die
- * Sondervorauszahlung, und so prüft auch der Antrag. Ein Antrag im Lauf des Jahres gilt erst ab `beginn` (#2788).
+ * Sondervorauszahlung, und so prüft auch der Antrag. Ein Antrag im Lauf des Jahres gilt erst ab `beginn`; ohne ihn ist es
+ * zu spät, und es bleibt der Eintrag von Hand (#2788).
  */
 export function DauerfristCard({ overview, setup }: { overview: Overview; setup: ElsterSetup & { companyIssues: string[] } }) {
-  const router = useRouter();
-  const submit = useServerFn(submitVatDauerfrist);
-  const abwarten = useElsterAuftrag();
-  const save = useServerFn(saveVatDauerfrist);
-  const action = useAction();
-  const manual = useAction();
-  const { year, frequency, termin, vorschlag, beginn, zeitraeume } = overview;
-  const monthly = termin !== null;
-  /** Erster verlängerter Zeitraum in Worten, wenn es nicht der erste des Jahres ist */
-  const spaeter = beginn && beginn.month !== zeitraeume[0]?.period.month ? fuerZeitraum(beginn) : null;
-  const [amount, setAmount] = useState(formatDecimal(overview.own?.sondervorauszahlung ?? vorschlag?.betrag ?? 0));
-  const [berichtigt, setBerichtigt] = useState(overview.sent);
-  // Unberührt folgt das Formular dem Eintrag, auch nach dem Senden: Sonst überschriebe „Stand speichern“ den neuen Beginn
-  const [eingabe, setEingabe] = useState<VonHand | null>(null);
-  const hand = eingabe ?? eingetragen(overview);
-  const handMitBetrag = hand.active && zeitraeume.some((z) => z.fromMonth === hand.fromMonth && z.termin !== null);
-  const parsed = wholeEuros(amount);
-
+  const formular = useDauerfristFormular(overview);
+  const { year, frequency, beginn, unklar } = overview;
   if (frequency === "keine") {
     return (
       <section className="card" aria-labelledby="dauerfrist-heading">
@@ -130,90 +140,26 @@ export function DauerfristCard({ overview, setup }: { overview: Overview; setup:
       </section>
     );
   }
-
-  const onSubmit = (kind: ElsterKind, pin?: string) =>
-    action.run(async () => {
-      const result = await abwarten(submit({ data: { year, kind, pin, sondervorauszahlung: monthly ? parsed : null, berichtigt: monthly && berichtigt } }));
-      await router.invalidate();
-      if (result.ok && kind === "send") setEingabe(null);
-      const notice = elsterNotice(
-        kind,
-        result,
-        `${monthly ? "Sondervorauszahlung angemeldet" : "Dauerfristverlängerung beantragt"} und für ${year} eingetragen.`,
-      );
-      action.setNotice(result.euerHinweis && notice ? { tone: "info", text: `${notice.text}\n${result.euerHinweis}` } : notice);
-    });
-
-  function onManual() {
-    void manual.run(async () => {
-      const result = await save({
-        data: { year, active: hand.active, sondervorauszahlung: handMitBetrag ? parsed : null, fromMonth: hand.active ? hand.fromMonth : null },
-      });
-      await router.invalidate();
-      setEingabe(null);
-      const success = hand.active ? `Dauerfristverlängerung für ${year} eingetragen.` : `Dauerfristverlängerung ab ${year} beendet.`;
-      manual.setNotice({ tone: result.euerHinweis ? "info" : "ok", text: result.euerHinweis ? `${success}\n${result.euerHinweis}` : success });
-    });
-  }
-
   return (
     <section className="card" aria-labelledby="dauerfrist-heading">
       <h2 id="dauerfrist-heading">Dauerfristverlängerung {year}</h2>
       <p className="small" style={{ margin: 0 }}>
-        {standText(overview, spaeter)}
+        {standText(overview)}
       </p>
-      <UebermittlungKlaeren unklar={overview.unklar} />
-      <Erklaerung overview={overview} spaeter={spaeter} />
-      {(monthly || handMitBetrag) && (
-        <>
-          <Betragsfeld overview={overview} amount={amount} onAmount={setAmount} />
-          {monthly && overview.sent && (
-            <label className="checkbox">
-              <input type="checkbox" checked={berichtigt} onChange={(e) => setBerichtigt(e.target.checked)} />
-              Berichtigte Anmeldung (Kz 10)
-            </label>
-          )}
-        </>
-      )}
+      <UebermittlungKlaeren unklar={unklar} />
       {beginn ? (
-        <ElsterSubmit
-          setup={setup}
-          className="stack"
-          title={monthly ? "Sondervorauszahlung an ELSTER" : "Antrag an ELSTER"}
-          ready={setup.companyIssues.length === 0 && (!monthly || parsed !== null)}
-          busy={action.busy}
-          notice={action.notice}
-          lockedHint={overview.unklar ? ERST_KLAEREN : undefined}
-          bestaetigung={{
-            titel: monthly ? "Sondervorauszahlung verbindlich senden?" : "Antrag auf Dauerfristverlängerung verbindlich senden?",
-            text: `Der Antrag geht an das Finanzamt${monthly ? ` und meldet die Sondervorauszahlung an; ${zahleSie(overview.active, termin.datum)}` : ""}.`,
-            fakten: [
-              { label: "Meldung", value: monthly ? "Sondervorauszahlung" : "Antrag auf Dauerfristverlängerung" },
-              { label: "Zeitraum", value: String(year) },
-              ...(!overview.active && spaeter ? [{ label: "Gilt ab", value: `Voranmeldung für ${spaeter}` }] : []),
-              ...(monthly && parsed !== null ? [{ label: "Betrag", value: formatEuro(parsed), strong: true }] : []),
-            ],
-          }}
-          footer="Antrag auf Dauerfristverlängerung (USt 1 H) über ERiC. Das Übertragungsprotokoll wird als PDF abgelegt."
-          onSubmit={onSubmit}
-        />
+        <>
+          <Erklaerung overview={overview} />
+          {formular.antragMitBetrag && <Antragsbetrag overview={overview} formular={formular} />}
+          <Antrag overview={overview} setup={setup} formular={formular} />
+        </>
       ) : (
         <p className="small" style={{ margin: 0 }}>
-          Für einen Antrag für {year} ist es zu spät: Der Termin der letzten Voranmeldung des Jahres ist vorbei (§ 48 Abs. 1 UStDV). Bestand die Verlängerung
-          schon, trage sie hier ein.
+          Für {year} kannst du die Verlängerung nicht mehr beantragen: Auch der Termin der letzten Voranmeldung des Jahres ist vorbei (§ 48 Abs. 1 UStDV).
+          {!unklar && " Hattest du sie schon, trag sie unter „Außerhalb von Haben“ ein."}
         </p>
       )}
-      {!overview.unklar && (
-        <DauerfristVonHand
-          overview={overview}
-          stand={hand}
-          onStand={setEingabe}
-          busy={manual.busy}
-          bereit={!handMitBetrag || parsed !== null}
-          notice={manual.notice}
-          onSpeichern={onManual}
-        />
-      )}
+      {!unklar && <DauerfristVonHand overview={overview} formular={formular} />}
       <Verlauf overview={overview} />
     </section>
   );

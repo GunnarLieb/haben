@@ -270,15 +270,19 @@ describe.skipIf(!testDatabaseUrl)("Jahreswechsel 2026/2027: Umsatzsteuer-Vorausz
         await beideWegeGleich();
       }, 60_000);
 
-      it(`November, verspätet gezahlt am 05.01.: nicht in den zehn Tagen fällig, zählt im Zahlungsjahr (${fall})`, async () => {
-        await reset(versteuerung, kontenrahmen);
-        await umsatzImMonat("2026-11-02", "16.11.26");
-        const nov = await gesendet(NOV, "2027-01-04");
-        await zahlung(nov.id, "05.01.27", "-190,00");
-        expect(await euer(2026)).toEqual(OHNE_DEZEMBER);
-        expect(await euer(2027)).toEqual(NUR_ZAHLUNG);
-        await beideWegeGleich();
-      }, 60_000);
+      nachts(
+        `November, verspätet gezahlt am 05.01.: nicht in den zehn Tagen fällig, zählt im Zahlungsjahr (${fall})`,
+        async () => {
+          await reset(versteuerung, kontenrahmen);
+          await umsatzImMonat("2026-11-02", "16.11.26");
+          const nov = await gesendet(NOV, "2027-01-04");
+          await zahlung(nov.id, "05.01.27", "-190,00");
+          expect(await euer(2026)).toEqual(OHNE_DEZEMBER);
+          expect(await euer(2027)).toEqual(NUR_ZAHLUNG);
+          await beideWegeGleich();
+        },
+        60_000,
+      );
 
       it(`viertes Quartal bei vierteljährlicher Abgabe, gezahlt 08.01.: zählt im Vorjahr; mit Dauerfristverlängerung im Zahlungsjahr (${fall})`, async () => {
         await reset(versteuerung, kontenrahmen);

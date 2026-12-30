@@ -6,7 +6,7 @@ import type { Cents } from "./money.ts";
 import { dueDate, monthOfDate, monthsBetween, periodKey, periodLabel, periodRange, type VatPeriod } from "./period.ts";
 import type { Steuerart } from "./steuerzahlung.ts";
 import type { Bundesland } from "./steuernummer.ts";
-import { filingPeriodOfMonth, frequencyAt, type VatFrequencySetting } from "./voranmeldungszeitraum.ts";
+import { abzugebenderZeitraum, type SchuldetSelbstImZeitraum, type VatFrequencySetting } from "./voranmeldungszeitraum.ts";
 import { kalenderjahr } from "./wirtschaftsjahr.ts";
 
 /*

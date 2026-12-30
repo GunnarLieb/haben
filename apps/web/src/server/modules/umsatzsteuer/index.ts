@@ -39,7 +39,7 @@ export {
   type DauerfristOverview,
 } from "./dauerfrist.ts";
 export { ladeGezahlteSondervorauszahlungen } from "./sondervorauszahlung-gezahlt.ts";
-export { loadZmProtocol, submitZm, zmAbgabe, zmOverview, zmQuartale, zmSubmissions, type ZmOverview } from "./zm.ts";
+export { loadZmProtocol, submitZm, zmAbgabe, zmOverview, zmZeitraeume, zmSubmissions, type ZmOverview } from "./zm.ts";
 export { VatError } from "./vat.ts";
 export { uebernommeneJahre } from "./uebernommen.ts";
 export { filingsFor, loadFilingProtocol, vermerkeAbgabe, type VatReturnFiling, type VermerkInput } from "./vermerk.ts";

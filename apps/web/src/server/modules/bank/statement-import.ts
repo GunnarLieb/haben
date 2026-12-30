@@ -8,6 +8,7 @@ import {
   checkBalanceContinuity,
   parseStatement,
   StatementParseError,
+  umsatzgrenzeProblem,
   withDedupHashes,
   type BankCsvMapping,
   type ParsedStatement,
@@ -73,6 +74,8 @@ export async function importStatement(
     if (error instanceof StatementParseError) throw new BankError(`${file.filename}: ${error.message}`);
     throw error;
   }
+  const zuViele = umsatzgrenzeProblem(statement.transactions.length);
+  if (zuViele) throw new BankError(`${file.filename}: ${zuViele}`);
   const hinweis = futureDateHint(statement.transactions, today());
   if (hinweis) statement = { ...statement, warnings: [...statement.warnings, hinweis] };
   const ergebnis = await withActor(actor, (tx) =>
@@ -162,7 +165,7 @@ export async function storeStatement(
     await protokolliereAmazonUebernahme(tx, statement, { accountId: account.id, importId, reportId: source.amazonReportId ?? null });
   }
   // Ohne Quellenbindung ist auch eine innerhalb des Abrufs eindeutige Referenz kein Beleg über mehrere Abrufe.
-  await recordDuplicateCandidates(tx, account.id, scanDays, new Set(transactionIds.values()), new Set());
+  await recordDuplicateCandidates(tx, account.id, scanDays, new Set(transactionIds.values()));
   const result = await statementResult(tx, account, statement, continuity, fresh.length, transactions);
   return { ...result, ...ausgelassen };
 }

@@ -1,5 +1,6 @@
 import { euerKostenanteile, istAusbuchung, istEuerSteueranteil, saldierterKostenstand, zahlungsStand, type BasisPoints, type Kontenrahmen } from "@haben/core";
 import { satzZumErloesSchluessel } from "../rechnungen/index.ts";
+import { ohneKostenstelle } from "./euer-beleg-kosten.ts";
 import type { KorrigierteRechnung, Verrechnung } from "./euer-journal-ausgleiche.ts";
 import type { Buchung, Zeile } from "./euer-journal-buchungen.ts";
 import {
@@ -96,12 +97,9 @@ function restNachVerrechnungen(
         return;
       }
       const korrektur = euerKostenanteile(quelle.kostenanteile, a);
-      if (korrektur) {
-        const bisher = kosten[ziel] ?? [{ kost1: null, kost2: null, betrag: saldo[ziel]! }];
-        kosten[ziel] = kostenZusammen(bisher, korrektur);
-      } else if (kosten[ziel]) {
-        kosten[ziel] = euerKostenanteile(kosten[ziel], saldo[ziel]! + a);
-      }
+      // Die Korrektur berichtigt den Umsatz, für den sie gilt (§ 17 Abs. 1 Satz 1 UStG). Ohne Kostenstelle ist das wie im Journal der Umsatz
+      // „ohne“ (Vorgabe von Haben, #4289); was in der Rechnung eine trägt, bleibt ungekürzt
+      if (korrektur || kosten[ziel]) kosten[ziel] = kostenZusammen(kosten[ziel] ?? [ohneKostenstelle(saldo[ziel]!)], korrektur ?? [ohneKostenstelle(a)]);
       saldo[ziel] = saldo[ziel]! + a;
       abgezogen += a;
     });
@@ -128,7 +126,7 @@ export function unbezahlterTeil(
   const gezahlteKosten = [...(kosten?.values() ?? [])];
   const offen = zeilen.map((z, i) => {
     const saldo = gezahlt.reduce((rest, anteil) => rest - anteil[i]!, z.debit - z.credit);
-    const alle = z.kostenanteile ?? (kosten?.size ? [{ kost1: null, kost2: null, betrag: z.debit - z.credit }] : undefined);
+    const alle = z.kostenanteile ?? (kosten?.size ? [ohneKostenstelle(z.debit - z.credit)] : undefined);
     const kostenanteile = gezahlteKosten.reduce((rest, teil) => kostenZusammen(rest, teil[i], -1), alle);
     return { ...z, debit: Math.max(saldo, 0), credit: Math.max(-saldo, 0), kostenanteile };
   });
@@ -159,7 +157,7 @@ interface Umstaende {
   /** Bekommt je Buchung die Anteile nach Kostenstellen */
   kosten?: Rechnungskosten | undefined;
   /**
-   * Ein Storno, dessen Rechnung verrechnet war oder eine Korrektur und eine Ausbuchung hatte: deren unbezahlter Teil
+   * Ein Storno, dessen Rechnung korrigiert oder verrechnet war: deren unbezahlter Teil
    * (unbezahlterTeil), wie er an einer Position im Audit-Log war
    */
   unbezahlt?: ((position: number) => Verrechnung) | undefined;
@@ -211,12 +209,10 @@ function fehlbetrag(kr: Kontenrahmen, rest: Rahmen, erfasst: Stand): Stand | und
 /**
  * Was jede Buchung zu einer Rechnung in der EÜR bewirkt, als Anteil an deren Zeilen. Jede Teilzahlung zählt gegen das bereits
  * Erfasste; eine Gegenbuchung hebt genau ihre ursprünglichen Anteile auf. Verrechnungen wirken wie eine Zahlung ohne Geld: Sie
- * nehmen das Entgelt der Gegenrechnung aus dem Mix, und zwar an ihrer Stelle in der Reihenfolge der Buchungen — eine Zahlung
- * davor verteilt sich über die volle Rechnung, eine danach über den Rest (#877).
+ * nehmen das Entgelt der Gegenrechnung an ihrer Stelle in der Reihenfolge der Buchungen aus dem Mix (#877).
  *
- * Sobald die Rechnung eine Korrektur und eine Ausbuchung hat, bei Soll schon mit einer Verrechnung (`korrektur`), zählen
- * Ausbuchungen und Zahlungen, wie sie gebucht sind (#3907): Die Ausbuchung trägt dann nur die Sätze, die nach der Korrektur übrig
- * sind, auch wenn noch nichts verrechnet ist, und der gespeicherte Anteil steht auch in der Voranmeldung.
+ * Nach Korrektur und Ausbuchung, bei Soll schon mit der Verrechnung, zählen die gespeicherten Anteile (#3907).
+ * Bei offener Korrektur kann eine Zahlung schon vorher die verbleibenden Entgelte tragen (#3962).
  *
  * Bei Soll meldet die Voranmeldung Rechnung, Korrektur und Ausbuchung, nicht die Zahlungen. Tragen Zahlungen von vor der
  * Verrechnung noch die Sätze der vollen Rechnung, wichen die Einnahmen davon ab. Solange die Rechnung erledigt ist, gilt deshalb
@@ -228,7 +224,7 @@ function fehlbetrag(kr: Kontenrahmen, rest: Rahmen, erfasst: Stand): Stand | und
  * ist, bei Ist und Soll am Tag einer Zahlung oder ihrer eigenen Verrechnung. Bliebe es im Mix der Zahlungen, stünde es nach einer
  * Aufhebung noch dort und käme mit der Erstattung der Korrektur ein zweites Mal.
  *
- * Eine Erstattung auf ein Storno, dessen Rechnung verrechnet war oder eine Korrektur und eine Ausbuchung hatte (`unbezahlt`,
+ * Eine Erstattung auf ein Storno, dessen Rechnung korrigiert oder verrechnet war (`unbezahlt`,
  * unbezahlterTeil), nimmt die Sätze der Zahlungen zurück, vor #3862 bzw. #4136 die des Stornos. Welches von beidem, sagt ihr
  * gespeicherter Anteil. Gilt `korrektur`, sind es bei Soll immer die der Zahlungen (`wieGezahlt`): Die Voranmeldung meldet die
  * Erstattung nicht, und am Ende bleibt keine Einnahme.
@@ -265,7 +261,7 @@ export function rechnungsAnteile(
     // Passen beide je Steuersatz, gilt die Zahlung: Dann weicht nur die Kostenstelle ab. Ohne gespeicherten Anteil gilt das Storno.
     if (gezahlt) moeglich[b.anteile ? "unshift" : "push"](verteiltAuf(gezahlt));
     const vorlagen = vorlagenFuer(rest, sicht.rest([]), bisher);
-    const nachBuchung = wieGebucht ? standWieGebucht(kr, vorlagen, bisher, betrag, b.anteile) : undefined;
+    const nachBuchung = wieGebucht || b.offeneKorrektur ? standWieGebucht(kr, vorlagen, bisher, betrag, b.anteile) : undefined;
     if (nachBuchung) moeglich.push(nachBuchung);
     const eigen = naechster(
       kr,

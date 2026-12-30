@@ -48,6 +48,7 @@ export { fastbillRecurringOrigin } from "./fastbill-vorlagen.ts";
 export { mocoRecurringOrigin } from "./moco-vorlagen.ts";
 export { decideAccountingType } from "./sevdesk-kontoart-hand.ts";
 export { previewSevdeskAssets, takeOverSevdeskAssets, type SevdeskAssetPreview } from "./sevdesk-anlagen.ts";
+export { previewSevdeskTextBlocks, takeOverSevdeskTextBlocks } from "./sevdesk-textbausteine.ts";
 export {
   cancelFastbillImport,
   FASTBILL_PLANS,
@@ -149,3 +150,4 @@ export {
 export { gewerbesteuerCsv } from "./gbr-gewst-csv.ts";
 export { feststellungCsv } from "./feststellung.ts";
 export { archivQuoteWork, confirmArchivQuote, copyArchivQuote, decideArchivQuote, listImportedQuotes } from "./quote-continuation.ts";
+export { archivERechnung, archivERechnungAnhang } from "./e-rechnung.ts";

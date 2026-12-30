@@ -7,7 +7,6 @@
  */
 export {
   bookDocument,
-  deleteDocument,
   getDocument,
   inputTaxForPeriod,
   queueExtraction,
@@ -18,7 +17,7 @@ export {
   uploadDocument,
 } from "./documents.ts";
 export { dateiAngaben, extractedAt } from "./auslesung-merker.ts";
-export { ablegenDocument, ablegenZuruecknehmen, pruefeLoeschbar } from "./ablegen.ts";
+export { ablegenDocument, ablegenZuruecknehmen, deleteDocument, pruefeLoeschbar } from "./ablegen.ts";
 export { DocumentError } from "./document-error.ts";
 export {
   confirmHospitality,
@@ -35,8 +34,9 @@ export { belegliste, belegtreffer, countDocuments, listDocuments } from "./beleg
 export { buchungsvorschau, type Buchungsvorschau } from "./buchungsvorschau.ts";
 export { pageBookingIssues, bookingIssueList, bookingIssues, type BookingIssue } from "./buchungsreife.ts";
 export { applyPublishedRates, belegKursMonat, kursAusstehend, wartendeKurse } from "./kurs.ts";
-export { documentFileProblem, loadDocumentFile, MAX_DOCUMENT_SIZE } from "./belegdatei.ts";
+export { DATEIENDUNG, documentFileProblem, loadDocumentFile, MAX_DOCUMENT_SIZE } from "./belegdatei.ts";
 export { zeigtZahlungen } from "./zahlungen-karte.ts";
+export { belegAnhang, belegERechnung } from "./e-rechnung.ts";
 export { duplicateDocument } from "./duplizieren.ts";
 export { belegeMitGleicherNummer, type GleicheNummer } from "./gleiche-nummer.ts";
 export { documentIdsByText, searchBelege, searchDocuments, type DocumentHit, type RecurringDocumentHit } from "./search.ts";
@@ -59,18 +59,28 @@ export {
   zustandVon,
 } from "./vorlagegrundlage.ts";
 export { type Lieferant, positionsvorschlaege, supplierCategory, supplierPayment } from "./vorschlaege.ts";
+export { cancellationInputSchema } from "./cancellation-input.ts";
 export {
   cancelDocument,
-  cancellationInputSchema,
   cancellationIssues,
   documentCancellation,
   plannedCancellationDate,
   reenterDocument,
   type DocumentCancellation,
 } from "./cancellation.ts";
+export {
+  createSelfBilling,
+  lastSupplierTaxData,
+  SELF_BILLING_NUMBER_FORMAT,
+  selfBillingSupplierProblems,
+  SelfBillingError,
+  selfBillingInputSchema,
+} from "./self-billing.ts";
+export { selfBillingNumber } from "./self-billing-lookup.ts";
 export { extractionAvailable, extractionSettings } from "./extraction.ts";
 export { anthropicKeySchema, deleteExtractionKey, saveExtractionKey, storedExtractionSchema } from "./extraction-key.ts";
 export { loadExtractionLimits, nextExtractionAttempt, queueOverview, type QueueOverview } from "./extraction-queue.ts";
+export { girocodeVorschlag } from "./girocode-vorschlag.ts";
 export { kiIbanAbweichung, type KiIbanAbweichung } from "./ki-iban-abgleich.ts";
 export { supplierSuggestion, type SupplierSuggestion } from "./lieferantenvorschlag.ts";
 export {
@@ -97,6 +107,7 @@ export { supplierDocuments } from "./lieferant-belege.ts";
 export { documentReferenceSchema, type DocumentReference } from "./external-reference.ts";
 export { documentNavigation, type DocumentNavigation } from "./navigation.ts";
 export { fetchInbox, runDueInboxFetch } from "./inbox.ts";
+export { dismissSkippedMails, inboxLog, type InboxLogMail, type OpenSkippedMail, openSkippedMails } from "./inbox-protokoll.ts";
 export { deleteInboxSettings, inboxSettingsSchema, inboxSummary, loadInboxSettings, saveInboxSettings } from "./inbox-einstellungen.ts";
 export {
   assertOutgoingOpen,
@@ -135,6 +146,7 @@ export {
   type DauerbelegInput,
 } from "./dauerbelege.ts";
 export { beendetAendern, type BeendetAendernInput } from "./dauerbeleg-beendet.ts";
+export { dauerbelegKuendigungAbhaken, dauerbelegKuendigungOeffnen } from "./dauerbeleg-kuendigung.ts";
 export {
   createDauerbelegAusBeleg,
   dateiAusBeleg,

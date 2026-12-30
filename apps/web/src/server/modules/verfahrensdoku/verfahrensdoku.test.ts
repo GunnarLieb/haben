@@ -173,6 +173,17 @@ describe.skipIf(!testDatabaseUrl)("Verfahrensdokumentation aus der Instanz (Post
     expect(md).toContain("ELSTER-Zertifikat ist hinterlegt, gültig bis 31.03.2028");
   });
 
+  it("nennt die Eingangsdokumente im Archiv nur mit eingeschaltetem Schalter (#1859)", async () => {
+    await seed();
+    const erfassung = async () =>
+      JSON.stringify(doku.buildProcedureDocument(await doku.readInstanzStand(now), { ...DETAILS }, now).abschnitte.find((x) => x.titel.startsWith("2.")));
+    expect(await erfassung()).not.toContain("Eingangsdokumente");
+    await sql`update archive_target set incoming = true, incoming_since = '2026-11-03T09:00:00Z'`;
+    expect(await erfassung()).toContain("Seit 03.11.2026 gehen auch Eingangsdokumente");
+    await sql`update archive_target set incoming = false`;
+    expect(await erfassung()).not.toContain("Eingangsdokumente");
+  });
+
   it("nennt bei einer Kreditkarte den Zweck im Wortlaut statt des gespeicherten Werts (#2615)", async () => {
     await seed();
     await sql`insert into bank_accounts (name, purpose, ledger_index) values ('Firmenkarte', 'kreditkarte', 1)`;
@@ -192,6 +203,7 @@ describe.skipIf(!testDatabaseUrl)("Verfahrensdokumentation aus der Instanz (Post
     const { createCashEntry } = await import("../bank/index.ts");
     await createCashEntry("inhaber-1", { kind: "einlage", date: "2026-11-02", amount: 10_000 }, "2026-11-16");
     expect(await erfassung()).not.toContain("Tag der Übernahme");
+    expect(await erfassung()).toContain("Die Differenz weist Haben nur aus, eine Buchung entsteht daraus nicht.");
     expect(await erfassung()).toMatch(/Das Kassenbuch führt der Betrieb in Haben: .*sofort gebucht und ist damit festgeschrieben.*den Tag der Erfassung/);
     await sql`insert into cash_entries (number, date, amount, kind, text) values (2, '2026-01-05', 5000, 'import', 'Übernommene Kassenbewegung')`;
     expect(await erfassung()).toContain("Bei Kassenbewegungen aus einem früheren Programm ist das der Tag der Übernahme.");
@@ -324,6 +336,17 @@ describe.skipIf(!testDatabaseUrl)("Verfahrensdokumentation aus der Instanz (Post
     expect(text).not.toContain("ordnet Haben eindeutige Zahlungseingänge");
   });
 
+  it("Kleinunternehmer: nennt Voranmeldungen nur mit selbst geschuldeter Steuer und trotzdem, wie sie übermittelt werden", async () => {
+    await seed();
+    const stand = await doku.readInstanzStand(now);
+    const klein = { ...stand, company: { ...stand.company!, kleinunternehmer: true }, voranmeldungenGesendet: 2 };
+    const text = JSON.stringify(doku.buildProcedureDocument(klein, { ...DETAILS }, now));
+    expect(text).toContain("Als Kleinunternehmer gibt der Betrieb Voranmeldungen nur für Zeiträume ab, in denen er selbst Umsatzsteuer schuldet");
+    expect(text).toContain("Voranmeldungen übermittelt Haben mit ERiC");
+    expect(text).toContain("Bisher sind 2 Voranmeldungen gesendet");
+    expect(text).not.toContain("keine Voranmeldung");
+  });
+
   it("nennt bei einem Postfach in Microsoft 365 den Dienst statt eines Servers", async () => {
     await seed();
     await sql`update inbox_settings set transport = 'graph', host = null, port = null, secure = null, ciphertext = null, username = 'rechnungen@example.com'`;
@@ -341,6 +364,7 @@ describe.skipIf(!testDatabaseUrl)("Verfahrensdokumentation aus der Instanz (Post
       "jeder Kunde hat einen eigenen Zähler; Storno und Korrektur zählen im Kreis, den die Einstellung beim Festschreiben ergibt",
     );
     expect(liste.find((e) => e.startsWith("Angebotsnummern"))).not.toContain("eigenen Zähler");
+    expect(liste).toContain("Nummern der Gutschriften an Lieferanten: Format „GS-{JJJJ}-{NNN}“, der Zähler beginnt jedes Jahr bei 1");
   });
 
   it("nennt monatliche Zähler in der Verfahrensdokumentation (#3632)", async () => {
@@ -351,6 +375,13 @@ describe.skipIf(!testDatabaseUrl)("Verfahrensdokumentation aus der Instanz (Post
     const liste = text.abschnitte.find((a) => a.titel.startsWith("2."))!.liste!;
     for (const art of ["Rechnungsnummern", "Angebotsnummern", "Nummern der Auftragsbestätigungen", "Lieferscheinnummern"])
       expect(liste.find((e) => e.startsWith(art))).toContain("der Zähler beginnt jeden Monat neu");
+  });
+
+  it("maskiert im Markdown auch Zeilen, die ein einzelner Wagenrücklauf trennt", async () => {
+    await doku.saveProcedureDetails("inhaber-1", { ...DETAILS, datensicherung: "Täglich\r# Eigene Überschrift\r\n- Punkt\r1. Eins" });
+    const markdown = await doku.procedureMarkdown(now);
+    expect(markdown).not.toContain("\r");
+    expect(markdown).toContain("Täglich  \n\\# Eigene Überschrift  \n\\- Punkt  \n1\\. Eins");
   });
 
   it("enthält keine Geheimnisse, weder im Datenmodell noch im Markdown", async () => {

@@ -1,16 +1,17 @@
 ---
-title: "Auswertungen: EÜR und offene Posten"
+title: "Auswertungen: EÜR, offene Posten, Kunden"
 description: >-
-  Einnahmen-Überschuss-Rechnung nach Zufluss und Abfluss, Gesamtumsatz nach § 19 UStG,
-  Einnahmen und Ausgaben je Monat, offene Posten zum Stichtag, Umsatz und Zahlungsdauer je Kunde, feste Einnahmen
-  und Fixkosten aus laufenden Verträgen.
+  Was die Seite „Auswertungen“ zeigt: Ergebnis des Jahres, Einnahmen und Ausgaben je Monat, offene Posten,
+  Kunden und Verträge.
 ---
 
 # Auswertungen
 
-Die Seite „Auswertungen“ zeigt die Einnahmen-Überschuss-Rechnung (EÜR) eines Jahres, Einnahmen und Ausgaben je Monat und die offenen Posten. Daneben stehen die [BWA](bwa.md), die [Kostenstellenauswertung](buchhaltung.md#kostenstellen), bei einer steuerbegünstigten GmbH oder UG Ertrag und Aufwand je [Sphäre](buchhaltung.md#sphären), bei mehreren [Betrieben](buchhaltung.md#mehrere-betriebe) eines Einzelunternehmens das Ergebnis je Betrieb und gesamt und, mit dem Schalter **Umsatzsteuer**, Umsatzsteuer, Vorsteuer und Zahllast je Betrieb und für das Jahr die Zahlungen ans Finanzamt je Betrieb, die [Kunden](#kunden), die [Liquiditätsvorschau](liquiditaet.md), die [Planung](bwa.md#planung), die [Verträge](#verträge) und die [Vorprüfung](umsatzsteuer.md#vorprüfung) eines Monats. Als Anlage EÜR an das Finanzamt geht die EÜR unter [Jahreserklärungen](jahreserklaerung.md); DATEV-Export und Jahresarchiv stehen unter [Exporte](exporte.md).
+Die Seite „Auswertungen“ zeigt die Einnahmen-Überschuss-Rechnung (EÜR) eines Jahres, Einnahmen und Ausgaben je Monat und die offenen Posten. Als Anlage EÜR an das Finanzamt geht die EÜR unter [Jahreserklärungen](jahreserklaerung-euer.md); DATEV-Export und Jahresarchiv stehen unter [Exporte](exporte.md).
 
-Eine GmbH oder UG bilanziert (§ 238 HGB, § 8 Abs. 1 KStG) und macht keine EÜR. Bei ihr zeigt die Seite Einnahmen und Ausgaben je Monat nach Zahlung, Überschuss bzw. Fehlbetrag (inkl. Abschreibungen) und die offenen Posten, aber keine EÜR-Tabelle; den Gewinn zeigt der [Jahresabschluss](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug).
+Eine GmbH oder UG bilanziert (§ 238 HGB, § 8 Abs. 1 KStG) und macht keine EÜR.
+
+Bei ihr zeigt die Seite Einnahmen und Ausgaben je Monat nach Zahlung, Überschuss bzw. Fehlbetrag (inkl. Abschreibungen) und die offenen Posten, aber keine EÜR-Tabelle; den Gewinn zeigt der [Jahresabschluss](gmbh-abschluss-bilanz.md).
 
 <img src="screenshot-auswertungen.png" alt="Seite Auswertungen mit Kennzahlen, Säulendiagramm der Einnahmen und Ausgaben je Monat und der EÜR-Tabelle" width="900">
 
@@ -174,115 +175,53 @@ Unter **Berechnungsgrundlage** siehst du Quellen, Zahlungstag, Nettoentgelt und 
 
 ## Einnahmen und Ausgaben je Monat
 
-Das Säulendiagramm zeigt je Monat die Einnahmen und Ausgaben netto nach Zahlungsdatum, also ohne Umsatzsteuer, Vorsteuer, Umsatzsteuerzahlungen und nicht abziehbare Steuern. Bankgebühren zählen zu den Ausgaben, der Erlös aus dem Verkauf einer Anlage zu den Einnahmen; AfA, Restbuchwerte, Privatnutzung und Entnahmen zählen nicht. Unter **Als Tabelle** stehen dieselben Zahlen mit Überschuss je Monat und Jahressumme.
+Das Säulendiagramm zeigt je Monat die Einnahmen und Ausgaben netto nach Zahlungsdatum, also ohne Umsatzsteuer, Vorsteuer, Umsatzsteuerzahlungen und nicht abziehbare Steuern. Unter **Als Tabelle** stehen dieselben Zahlen mit Überschuss je Monat und Jahressumme.
 
-## Offene Posten
+- **Zählt mit:** Bankgebühren bei den Ausgaben, der Erlös aus dem Verkauf einer Anlage bei den Einnahmen.
+- **Zählt nicht:** AfA, Restbuchwerte, Privatnutzung und Entnahmen.
 
-Die drei Tabellen am Ende zeigen den Stand von heute oder, für ein vergangenes Jahr über den Schalter neben dem Jahr im Kopf, den zum 31.12. Sortiert wird nach Fälligkeit.
+## Wobei brauchst du Hilfe?
 
-- **Offene Forderungen:** festgeschriebene Rechnungen und Rechnungskorrekturen, die nicht storniert sind, mit Betrag abzüglich zugeordneter Zahlungen. Eine Korrektur erscheint mit negativem offenem Betrag, ebenso eine Stornorechnung, solange die Zahlung auf die stornierte Rechnung noch nicht erstattet ist.
-- **Offene Verbindlichkeiten:** gebuchte Belege mit Zahlung „Bank“, abzüglich zugeordneter Zahlungen. Ohne Fälligkeitsdatum gilt das Belegdatum.
-- **Umsatzsteuer gegenüber dem Finanzamt:** Zahllast (positiv) und Erstattung (negativ) jeder abgegebenen Voranmeldung (bei [außerhalb von Haben bezahlten Anmeldungen](umsatzsteuer.md#schon-außerhalb-von-haben-bezahlt) ab der ersten zugeordneten Zahlung mit Bezug), abzüglich der zugeordneten Zahlungen; eine berichtigte Anmeldung als eigene Zeile über die Differenz ([Zahlung an das Finanzamt](umsatzsteuer.md#zahlung-an-das-finanzamt)).
+<div class="grid cards" markdown>
 
-Posten aus früheren Jahren stehen als Zeile über der Liste, die Spalte **Jahr** kennzeichnet sie. Eine Erstattung des Finanzamts ist nie überfällig; sie steht als „Erstattung erwartet“.
+- :material-bank-outline: **[EÜR nach Zufluss und Abfluss](auswertungen-euer.md)**
 
-Auf den letzten Tag des Jahres (etwa **31.12.2026**, bei Beginn des Wirtschaftsjahres im Oktober **30.09.2026**) rechnen alle drei Tabellen zum Jahresende:
+    Was zählt, wann, wo.
 
-- **Zahlungen:** Offen ist, was bis einschließlich dieses Tages nicht gezahlt war.
-- **Belege und Rechnungen:** Eine Rechnung gilt ab ihrem Rechnungsdatum, ein Beleg ab seinem Belegdatum, ohne Datum ab dem Tag des Hochladens.
-- **Voranmeldungen:** Sie zählen mit dem Ende ihres Zeitraums, nicht mit dem Tag der Abgabe. Die Anmeldung für Dezember, im Januar abgegeben, ist zum 31.12. eine offene Verbindlichkeit; die Steuer entsteht mit Ablauf des Voranmeldungszeitraums (§ 13 Abs. 1 Nr. 1 Buchst. a und b UStG).
-- **Berichtigung einer Voranmeldung:** Der Stand zeigt den berichtigten Betrag, auch wenn die Berichtigung erst im Folgejahr abgegeben wird. Als Fälligkeit gilt der spätere von gesetzlichem Termin (§ 18 Abs. 1 Satz 4 UStG) und Abgabe; Säumniszuschläge entstehen erst ab der Abgabe (§ 240 Abs. 1 Satz 3 AO).
-- **Storno und Aufhebung:** Maßgeblich ist das Buchungsdatum der Gegenbuchung, nicht der Tag der Erfassung.
+- :material-map-outline: **[Offene Posten](auswertungen-offene-posten.md)**
 
-Anzahlungsketten bilanzierender Unternehmen, deren Schlussrechnung erst nach dem Stichtag ausgestellt wird, stehen mit dem noch nicht abgerechneten Rest als Forderung im Stand (§ 252 Abs. 1 Nr. 4 HGB). Bei bilanzierenden Unternehmen gehört eine offene Forderung aus einem Vorjahr in Inventar und Bilanz (§ 240 Abs. 2, § 242 HGB); in der EÜR wirkt ein offener Posten nicht auf den Gewinn (§ 4 Abs. 3, § 11 EStG).
+    Forderungen, Verbindlichkeiten, Stichtag.
 
-Beide Summen stehen auch als Kacheln in der **Übersicht**; ein Klick führt zur Tabelle hier. Daneben zeigt die Übersicht den **Umsatz** des Vormonats netto: den Saldo der Konten des GuV-Postens „Umsatzerlöse“ ([§ 277 Abs. 1 HGB](https://www.gesetze-im-internet.de/hgb/__277.html)) nach Buchungsdatum, auch unbezahlt, gemindert um Stornos, Gutschriften und Skonti. Zinsen, Mahngebühren, Kursgewinne, Privatnutzung und Sachentnahmen fehlen dort, anders als in den Einnahmen der EÜR.
+- :material-domain: **[Kunden](auswertungen-kunden.md)**
 
-## Kunden
+    Umsatz, Zahlungsdauer, Status.
 
-„Kunden“ rechnet aus festgeschriebenen Rechnungen, Zahlungen und Mahnungen und bucht nichts. Du wählst Jahr, Quartal, Monat oder mit „Von–bis“ einen freien Zeitraum über höchstens drei Kalenderjahre; er gilt nach Rechnungsdatum.
+- :material-book-edit-outline: **[Verträge](auswertungen-vertraege.md)**
 
-| Spalte | Bedeutung |
-| --- | --- |
-| Umsatz netto | Rechnungen des Kunden im Zeitraum, Stornos und Korrekturen verrechnet; der Anteil und derselbe Zeitraum ein Jahr früher stehen daneben |
-| Rechnungen | Zahl der Rechnungen; stornierte zählen mit, Stornos und Korrekturen nicht |
-| Zahlung nach | Durchschnitt der Tage vom Rechnungsdatum bis zur Zahlung |
-| Über Fälligkeit | Durchschnitt der Tage nach der Fälligkeit; vor der Fälligkeit bezahlt zählt negativ |
-| Pünktlich | Anteil der Rechnungen, die am Fälligkeitstag oder früher ganz bezahlt waren |
-| Mahnungen | Zahl der Zahlungserinnerungen und Mahnungen zu den Rechnungen des Zeitraums |
-| Ausgebucht | Zahl der Rechnungen mit Forderungsausfall und tatsächlich ausgebuchter Betrag, auch bei Teilausbuchungen; aufgehobene Ausbuchungen fallen weg |
-| Status | Neu, Aktiv, Wiederkehrend oder Eingeschlafen, darunter das Datum der letzten Rechnung |
+    Feste Einnahmen und Ausgaben.
 
-Ein Spaltenkopf sortiert, außer beim Anteil; ein zweiter Klick dreht die Richtung. Über der Tabelle filterst du nach Name und Status; darunter steht dann, welcher Teil des Gesamtumsatzes auf die gezeigten Kunden entfällt. Jede Zahl außer dem Anteil öffnet die Rechnungen, aus denen sie entsteht. „CSV“ lädt dieselben Zeilen in derselben Reihenfolge herunter ([CSV-Format](exporte.md#csv-format)).
+</div>
 
-Über der Rangliste steht, wie viel Umsatz die größten ein, drei und fünf Kunden bringen. Rechnungen ohne Kontakt fehlen in der Rangliste und stehen als Summe darunter.
+Außerdem: [Gesamtumsatz nach § 19 UStG](auswertungen-gesamtumsatz.md), [Jahreswechsel](auswertungen-jahreswechsel.md), [Korrektur und Skonto](auswertungen-korrektur.md), [Übernommenes Journal](auswertungen-uebernahme.md).
 
-### Status eines Kunden
+## Weitere Auswertungen auf der Seite
 
-Der erste zutreffende Status gilt:
-
-| Status | Wer dazugehört |
-| --- | --- |
-| Eingeschlafen | Bekam regelmäßig Rechnungen, und die letzte ist länger her als eingestellt |
-| Neu | Die erste Rechnung liegt im Zeitraum |
-| Wiederkehrend | Bekommt regelmäßig Rechnungen |
-| Aktiv | Alle übrigen mit einer Rechnung, einem Storno oder einer Korrektur im Zeitraum |
-
-Regelmäßig heißt: Rechnungen in mindestens drei verschiedenen Kalendermonaten der zwölf Monate bis zur letzten Rechnung. Daraus folgt:
-
-- Wer nur einmal im Jahr eine Rechnung bekommt, schläft nie ein.
-- Bei zwei Rechnungen im Jahr entscheidet der Tag: 20.07.2025, 15.01.2026 und 10.07.2026 sind regelmäßig, mit dem 05.07.2025 statt des 20.07. nicht.
-- Wer 2024 jeden Monat eine Rechnung bekam und danach nur noch eine am 20.11.2025, ist nicht mehr regelmäßig. 2026 steht er deshalb nicht als eingeschlafen in der Tabelle.
-
-Es zählen festgeschriebene Rechnungen, auch Abschlags- und Schlussrechnungen; Entwürfe, Stornos und Korrekturen zählen nicht. Eine stornierte Rechnung zählt ab dem Tag des Stornos nicht mehr; ein vergangener Zeitraum behält so seinen Status, außer eine Ersatzrechnung kommt später dazu. Eine [Ersatzrechnung](rechnungen-korrigieren.md#rechnung-für-dieselbe-leistung-austauschen) zählt mit dem Datum der ursprünglichen Rechnung.
-
-Im Seitenkopf stellst du ein, nach wie vielen Monaten ohne Rechnung ein Kunde als eingeschlafen gilt; vorgegeben sind drei. Gerechnet wird bis heute, bei einem vergangenen Zeitraum bis zu seinem letzten Tag. Beispiel: Rechnungen am 15. Januar, 15. Februar und 15. März, dann keine mehr. Bis zum 15. Juni ist der Kunde nicht eingeschlafen, ab dem 16. Juni schon. Eingeschlafene Kunden stehen auch ohne Rechnung im Zeitraum in der Tabelle.
-
-Eine Rechnung mit künftigem Datum gehört sofort zum Umsatz ihres Zeitraums, für den Status zählt sie erst ab ihrem Tag. Hat der Kunde bis heute keine andere, zählt sie schon vorher: Wer im Juli nur eine Rechnung vom 20. Dezember hat, ist im laufenden Jahr neu, und das Datum der letzten Rechnung ist der 20. Dezember.
-
-Rechnungen aus dem [Archiv](umzug.md) einer früheren Software zählen hier nicht, außer übernommenen [offenen Posten](umzug.md#schritt-3-offene-posten-übernehmen). Nach einem Umzug kann ein alter Kunde deshalb zunächst als neu erscheinen.
-
-### Zahlungsdauer
-
-Die Zahlungsdauer zählt nur ganz bezahlte, nicht stornierte Rechnungen (auch überzahlte); offene überfällige Rechnungen gehen nicht ein, ein Kunde mit einer solchen kann also 100 % pünktlich zeigen. Bei einer ersetzten Rechnung zählen Datum und Frist der ursprünglichen. Bei Teilzahlungen gewichtet jeder Eingang seinen Betrag; als Zahltag gilt der Buchungstag des Bankumsatzes bzw. der Kasse. Rückzahlungen und Rücklastschriften mindern die jüngsten vorherigen Eingänge zuerst; ein zurückgegebener Einzug verkürzt die Zahlungsdauer nicht. Ein Skonto ist kein Eingang: Zahlt der Kunde in der Skontofrist, zählt die Rechnung als pünktlich. Verrechnungen mit einer Gutschrift bewegen kein Geld und zählen nicht als Zahlung.
-
-## Verträge
-
-„Verträge“ zeigt, was im Monat fest hereinkommt und hinausgeht: Einnahmen aus aktiven [wiederkehrenden Rechnungen](rechnungen.md#wiederkehrende-rechnungen), Ausgaben aus aktiven [Dauerbelegen](belege.md#dauerbelege). Oben stehen feste Einnahmen, feste Ausgaben und die Differenz je Monat und im Jahr, darunter beide Listen. Die Seite bucht nichts; die Steuerberatung sieht sie auch.
-
-Ein Beispiel: Drei Wartungsverträge zu 89 € im Monat und ein Hosting zu 240 € im Jahr ergeben 287 € feste Einnahmen je Monat. Software zu 49 € im Monat und eine Versicherung zu 360 € im Jahr ergeben 79 € feste Ausgaben, bleiben 208 €.
-
-- **Auf den Monat umgerechnet:** Der Betrag je Termin wird durch die Monate des Intervalls geteilt, vierteljährlich also durch 3, jährlich durch 12. Wochen zählen mit 52 Wochen im Jahr. Gerundet wird erst die Summe, sie kann deshalb um Cents von den gezeigten Zeilen abweichen.
-- **Netto:** Einnahmen stehen ohne Umsatzsteuer da, auch wenn die Vorlage Bruttopreise hat. Bei Ausgaben fällt nur die Vorsteuer weg, die du nach den Firmendaten heute abziehen kannst, bei [mehreren Betrieben](buchhaltung.md#mehrere-betriebe) je Position nach dem Betrieb. Für Kleinunternehmer, [ohne Vorsteuerabzug](belege.md#ohne-vorsteuerabzug) und ohne Umsatzsteuer im Dokument zählt der Bruttobetrag. Ein Anteil, den du am einzelnen Beleg einträgst, zählt hier nicht.
-- **Privatanteil:** Er zählt nicht zu den Ausgaben und steht unter dem Lieferanten. Ein ganz privater Dauerbeleg fehlt.
-- **Was zählt:** jede aktive Vorlage ab dem Anlegen, auch wenn ihr erster Termin noch kommt. Pausierte, inaktive und beendete fehlen, ebenso solche, vor deren Ende kein Termin mehr liegt: Ein jährlicher Vertrag fällt also mit seinem letzten Termin heraus, auch wenn er noch Monate läuft.
-- **Endet bald:** Verträge, die in den nächsten 90 Tagen enden, stehen oben. Danach folgt der höchste Betrag je Monat.
-- **Regelmäßige Abbuchungen ohne Dauerbeleg:** Erkennt Haben auf dem Konto eine [regelmäßige Abbuchung](bank.md#regelmäßige-abbuchung-dauerbeleg-vorschlagen), steht sie unter den Zahlen zum Anlegen bereit. Mitgerechnet wird sie erst als Dauerbeleg. Die Steuerberatung sieht diese Vorschläge nicht.
-- **Markenprofil:** Ab zwei [Markenprofilen](beleggestaltung.md#markenprofile) filterst du die Einnahmen danach. Ohne eigenes Profil gilt das des Kunden, sonst das Standardprofil. Die drei Zahlen oben gelten immer für die ganze Firma.
-
-## EÜR als CSV
-
-„EÜR als CSV“ lädt `EÜR-<Jahr>-<Firma>.csv` (Firma: der Name aus den Firmendaten) mit allen Zeilen der Tabelle, den beiden Summen, dem Ergebnis und nachrichtlich den nicht abziehbaren Beträgen (30 % der Bewirtung, Geschenke über 50 €, Gewerbesteuer), im [CSV-Format der Exporte](exporte.md#csv-format). Excel und LibreOffice öffnen sie mit Doppelklick.
-
-Bei eingeschalteten [Betrieben](buchhaltung.md#mehrere-betriebe) lädt `/api/auswertungen/<Jahr>?betrieb=<id oder Name>` die EÜR eines Betriebs, als `EÜR-<Jahr>-<Betrieb>-<Firma>.csv`; ohne `betrieb` bleibt es die gemeinsame EÜR. Ein unbekannter Betrieb ergibt `404`.
+- die [BWA](bwa.md) und die [Planung](bwa-planung.md#planung),
+- die [Kostenstellenauswertung](buchhaltung-kostenstellen.md#kostenstellen-auswerten),
+- bei einer steuerbegünstigten GmbH oder UG Ertrag und Aufwand je [Sphäre](buchhaltung-sphaeren.md),
+- bei mehreren [Betrieben](buchhaltung-betriebe.md#ergebnis-je-betrieb) eines Einzelunternehmens das Ergebnis je Betrieb und gesamt, mit dem Schalter **Umsatzsteuer** auch Umsatzsteuer, Vorsteuer und Zahllast je Betrieb und für das Jahr die Zahlungen ans Finanzamt je Betrieb,
+- die [Liquiditätsvorschau](liquiditaet.md) und die [Vorprüfung](umsatzsteuer-abgeben.md#vorprüfung) eines Monats.
 
 ## Grenzen
 
 Die Auswertung ist eine Vorschau und ersetzt nicht die Anlage EÜR. Bekannte Lücken:
 
-- Die Auswertung nennt keine Zeilennummern der Anlage EÜR; die ordnet Haben unter [Jahreserklärungen](jahreserklaerung.md#anlage-eür) zu.
-- Bei Regelbesteuerten landen Umsätze zu 0 %, Reverse Charge, Drittland und steuerfreie Umsätze gemeinsam unter „Umsatzsteuerfreie und nicht steuerbare Betriebseinnahmen“.
-- Bei Soll und einer [Vorauszahlung](rechnungen.md#vorauszahlung-auf-normale-rechnungen) berichtigt die EÜR Netto und Umsatzsteuer schon, wenn die Rechnung durch die Verrechnung erledigt ist, die Voranmeldung erst mit der Leistung. Liegt der Jahreswechsel dazwischen, stimmen beide nur über beide Jahre zusammen überein.
-- Bei GmbH und UG zählt eine übernommene Buchung ohne Forderung oder Verbindlichkeit mit ihrem Datum, auch eine Abschlussbuchung ohne Zahlung wie eine Rückstellung.
-- Private Kfz-Nutzung rechnet Haben nur nach der 1-%-Regel ([Anlagen](anlagen.md)), ein Fahrtenbuch fehlt. Für das häusliche Arbeitszimmer gibt es die Jahrespauschale und die Kategorie `arbeitszimmer` ([Pauschalen](pauschalen.md#arbeitszimmer-jahrespauschale)); ob es den Mittelpunkt deiner Arbeit bildet, prüft Haben nicht.
+- **Zeilennummern** der Anlage EÜR nennt die Auswertung nicht; die ordnet Haben unter [Jahreserklärungen](jahreserklaerung-euer.md) zu.
+- **Regelbesteuerte:** Umsätze zu 0 %, Reverse Charge, Drittland und steuerfreie Umsätze landen gemeinsam unter „Umsatzsteuerfreie und nicht steuerbare Betriebseinnahmen“.
+- **Soll und [Vorauszahlung](rechnungen-abschlaege.md#vorauszahlung-auf-normale-rechnungen):** Die EÜR berichtigt Netto und Umsatzsteuer schon, wenn die Rechnung durch die Verrechnung erledigt ist, die Voranmeldung erst mit der Leistung. Liegt der Jahreswechsel dazwischen, stimmen beide nur über beide Jahre zusammen überein.
+- **GmbH und UG:** Eine übernommene Buchung ohne Forderung oder Verbindlichkeit zählt mit ihrem Datum, auch eine Abschlussbuchung ohne Zahlung wie eine Rückstellung.
+- **Private Kfz-Nutzung** rechnet Haben nach der 1-%-Regel ([Firmenwagen](anlagen-firmenwagen.md)) oder mit den Kosten, die du im [Fahrtenbuch](fahrtenbuch.md#privatanteil-buchen) einträgst.
+- **Arbeitszimmer:** Es gibt die Jahrespauschale und die Kategorie `arbeitszimmer` ([Pauschalen](pauschalen-arbeitszimmer.md#arbeitszimmer-jahrespauschale)); ob es den Mittelpunkt deiner Arbeit bildet, prüft Haben nicht.
 
 > [!NOTE]
 > Lass die EÜR vor der Abgabe von deiner Steuerberatung prüfen, besonders im ersten Jahr mit Haben und wenn du Altbestand aus Lexoffice übernommen hast.
-
-## Exporte
-
-<a id="datev-export-für-die-steuerberatung"></a>
-<a id="personenkonten"></a>
-<a id="jahresexport"></a>
-<a id="aufbewahrung"></a>
-DATEV-Export mit Personenkonten, Jahresarchiv und Aufbewahrung stehen unter [Exporte](exporte.md): [DATEV-Export](exporte.md#datev-export-für-die-steuerberatung), [Personenkonten](exporte.md#personenkonten), [Jahresexport](exporte.md#jahresexport), [Aufbewahrung](exporte.md#aufbewahrung).

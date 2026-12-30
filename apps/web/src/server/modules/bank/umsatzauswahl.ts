@@ -6,6 +6,7 @@ import {
   eindeutigeGegenbuchung,
   ganzOffen,
   kategorieAnzeige,
+  mitEigenemKonto,
   mitGebuehrPartnern,
   type AccountPurpose,
   type DirectSuggestion,
@@ -14,15 +15,12 @@ import {
   suggestDirectBooking,
   kartenausgleichGegenkonten,
   findTransferCounterpart,
-  suggestLohnsteuer,
-  suggestSozialversicherung,
   zahlungsReferenz,
 } from "@haben/core";
 import { paypalKundenzahlungsart } from "@haben/import";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { listCostCenters } from "../kostenstellen/index.ts";
-import { lstaZahlbetraege } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import type { ownAccounts } from "./accounts.ts";
 import { reassignmentSourcesForTransactions } from "./allocation-reassignment.ts";
@@ -30,7 +28,7 @@ import type { AllocationInput, SplitInput } from "./allocation.ts";
 import { learnedDirectSuggestions } from "./learned-suggestions.ts";
 import type { openItems } from "./offene-posten.ts";
 import { postenJeAufruf } from "./posten-je-aufruf.ts";
-import { offeneSvBeitraege } from "./sv-offen.ts";
+import { regelStand, regelVorschlag } from "./regel-vorschlag.ts";
 import { referenzGegenbuchungen } from "./geldtransit-referenz.ts";
 import { gebuehrPartnerLaden, listTransactions, UMSATZ_LISTENLIMIT, type UmsatzSuche } from "./transaction-list.ts";
 import { offeneUebertragsKandidaten } from "./uebertrag-kandidaten.ts";
@@ -56,10 +54,13 @@ const ETSY_ALTE_GUTHABENBEWEGUNG = /^(zahlung|payment) · (kartenzahlung|gebühr
 
 /** Was „Bestätigen“ bucht (#1440): genau der Vorschlag, den die Liste zeigt; null, wenn er sich nicht ohne Rückfrage buchen lässt */
 export type Bestaetigung =
-  | { input: AllocationInput; text: string }
+  /** `stammeinlage`: zählt gegen die offene Einlage auf das Stammkapital (#4172) */
+  | { input: AllocationInput; text: string; stammeinlage?: true }
   | { split: SplitInput; text: string }
   /** Geldtransit zwischen zwei eigenen Konten: beide Umsätze, die Gegenbuchung ist eindeutig (#2856) */
   | { transfer: { transactionId: string; counterpartId: string }; text: string };
+
+const EINLAGE_TEXT = "Einlage auf das Stammkapital";
 
 const geldtransitBestaetigung = (transactionId: string, counterpartId: string, gegenkonto: { name: string }): Bestaetigung => ({
   transfer: { transactionId, counterpartId },
@@ -146,7 +147,11 @@ export function bestaetigungFuer(
   }
   const kind = EINFACHE_ARTEN.find((k) => k === art.kind);
   if (!kind || (kind === "privat" && rechtsform === "gbr")) return null;
-  return { input: { kind, transactionId, amount, ...kost1Id }, text: directBookingLabel(kind, rechtsform) + zusatz };
+  if (art.stammeinlage) return { input: { kind, transactionId, amount }, text: EINLAGE_TEXT, stammeinlage: true };
+  return {
+    input: { kind, transactionId, amount, ownAccountId: art.ownAccount?.id, ...kost1Id },
+    text: mitEigenemKonto(directBookingLabel(kind, rechtsform), art.ownAccount) + zusatz,
+  };
 }
 
 /** Null auch beim Geldtransit, dessen Gegenbuchung erst die Detailansicht sucht: Das Gelernte buchte den Aufwand ein zweites Mal */
@@ -160,7 +165,8 @@ function buchungsartText(
   // Eine Aufladung hat keine Vorsteuer, die Kategorie allein sähe wie eine gewöhnliche Ausgabe aus (#1369)
   if (art.kind === "aufladung") return kategorie ? `${AUFLADUNG.text}: ${kategorie}` : AUFLADUNG.text;
   if (art.kind === "kategorie") return kategorie;
-  return directBookingLabel(art.kind, rechtsform);
+  if (art.stammeinlage) return EINLAGE_TEXT;
+  return mitEigenemKonto(directBookingLabel(art.kind, rechtsform), art.ownAccount);
 }
 
 /**
@@ -191,8 +197,7 @@ export async function mitHinweisen(
   konten: readonly Konto[],
   verteilung = vorschlagsverteilung(items, own),
 ) {
-  const lohnsteuer = await lstaZahlbetraege();
-  const svOffen = await offeneSvBeitraege();
+  const stand = await regelStand();
   const [learned, posten] = await Promise.all([
     learnedDirectSuggestions(umsatze.filter((row) => !row.duplicatePending && row.open !== 0 && row.open === row.amount)),
     // Dieselben Umsätze, die unten einen Vorschlag bekommen können
@@ -234,9 +239,7 @@ export async function mitHinweisen(
     // PayPal auf dem Bankkonto braucht die Gegenbuchung, die erst die Detailansicht sucht.
     let direct = !match && row.open === row.amount && current ? suggestDirectBooking(row, current, own) : null;
     if (gelerntStattAusgleich.has(row.id)) direct = null;
-    // Wie die Detailansicht: Lastschrift des Finanzamts über den Betrag einer Lohnsteuer-Anmeldung, vor dem Gelernten
-    if (!match && !direct && row.open === row.amount) direct = suggestLohnsteuer(row, lohnsteuer);
-    if (!match && !direct && row.open === row.amount) direct = suggestSozialversicherung(row, svOffen);
+    if (!match && !direct && row.open === row.amount) direct = regelVorschlag(row, current, stand);
     // Gelernte Buchungsarten müssen auf diesem Konto zulässig sein (#873).
     const previous = learned.get(row.id);
     const hasSuggestion = !!match || (direct !== null && !direct.requiresCounterpart) || (previous !== undefined && aufKontoAngeboten(previous.kind, purpose));

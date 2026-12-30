@@ -1,6 +1,7 @@
+import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
 import { assistantName } from "../modules/mcp/index.ts";
-import { previousMonthKey } from "@haben/core";
+import { hoechstensRaten, istErtragEltern, previousMonthKey } from "@haben/core";
 import { notFound } from "@tanstack/react-router";
 import {
   confirmationFrame,
@@ -10,7 +11,13 @@ import {
   invoiceIdsByText,
   leistungsmonatHinweisFuer,
   listDeliveryNotes,
+  failedScheduledMails,
+  undeliveredMails,
+  undeliveredMailsOf,
   mailsForInvoice,
+  ratenHindernis,
+  ratenzahlungenZu,
+  scheduledMailOf,
 } from "../modules/rechnungen/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, isNull } from "drizzle-orm";
@@ -21,6 +28,7 @@ import { buchungenZu } from "../modules/buchhaltung/index.ts";
 import { openPositions, umsatzImMonat } from "../modules/auswertungen/index.ts";
 import { deliverSoon, deliveryForInvoice } from "../modules/ablage/index.ts";
 import { serviceEntriesOfInvoice } from "../modules/leistungen/index.ts";
+import { rechargesOfInvoice } from "../modules/weiterberechnung/index.ts";
 import { rechnungenAuswahl } from "../../lib/rechnungsliste.ts";
 import { siehtPruefhinweise, siehtRechnung } from "../../lib/rollen.ts";
 import { editorContext, kontaktFuerRolle } from "../modules/stammdaten/index.ts";
@@ -45,6 +53,7 @@ import {
   abschlagLinks,
   abzugVeraltet,
   openAbschlaege,
+  pruefeVertriebsentwurf,
   rechnungsliste,
   invoiceSettlementReversalSchema,
   invoiceSettlementSchema,
@@ -55,7 +64,7 @@ import {
   updateDraft,
 } from "../modules/rechnungen/index.ts";
 import { db, schema } from "../db/index.ts";
-import { dunningHoldsFor, dunningsFor, invoiceEditorQuotes, invoiceWithVersion, quoteOfInvoice } from "../modules/rechnungen/index.ts";
+import { dunningHoldsFor, dunningsFor, invoiceEditorQuotes, invoiceWithVersion, quoteOfInvoice, schonGemahnt } from "../modules/rechnungen/index.ts";
 import { today } from "../today.ts";
 import { detailId, draftVersionSchema, gezeigterAbzugSchema, textSucheSchema } from "./schemas.ts";
 
@@ -89,15 +98,19 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const now = today();
-    const [accounts, open, summary, revenuePreviousMonth] = await Promise.all([
+    const [accounts, open, summary, failedMails, undelivered, revenuePreviousMonth] = await Promise.all([
       listAccounts(),
       openPositions(now),
       invoiceSummary(now),
+      failedScheduledMails(),
+      undeliveredMails(),
       // Umsatzerlöse des Vormonats aus dem Journal, auch aus Buchungen ohne Rechnung in Haben, etwa aus dem Datenimport
       umsatzImMonat(previousMonthKey(now)),
     ]);
     return {
       ...summary,
+      failedMails,
+      undelivered,
       revenuePreviousMonth,
       // Offene Verbindlichkeiten wie in den Auswertungen: gebuchte, über die Bank zu zahlende Belege
       payables: {
@@ -123,49 +136,20 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
 
 /** Editor-Daten samt offenen Abschlagsrechnungen für die Schlussrechnung */
 async function invoiceEditorContext(role: string, status: "draft" | "final") {
-  const [context, abschlaege, lastFinalized, quotes, kostenstellen] = await Promise.all([
+  const [context, abschlaege, lastFinalized, quotes, kostenstellen, eigeneKonten] = await Promise.all([
     editorContext("rechnung", status, role),
     openAbschlaege(),
     lastFinalizedByCircle(),
     invoiceEditorQuotes(),
     kostenstellenZurWahl(),
+    ownAccountsOverview(),
   ]);
   return {
     ...context,
     kostenstellen,
-    abschlaege: abschlaege.map(
-      ({
-        id,
-        contactId,
-        quoteId,
-        number,
-        issueDate,
-        gross,
-        rates,
-        taxTreatment,
-        currency,
-        taxDetails,
-        exemptionReason,
-        priceMode,
-        propertyRetention,
-        groupedNumbering,
-      }) => ({
-        id,
-        contactId,
-        quoteId,
-        number,
-        issueDate,
-        gross,
-        rates,
-        taxTreatment,
-        currency,
-        taxDetails,
-        exemptionReason,
-        priceMode,
-        propertyRetention,
-        groupedNumbering,
-      }),
-    ),
+    // Aufwandskonten gehören zur Buchhaltung, die „vertrieb“ nicht sieht
+    erloeskonten: eigeneKonten.accounts.filter((konto) => istErtragEltern(konto.parentCategory)),
+    abschlaege: abschlaege.map(({ advanceType: _a, net: _n, tax: _t, ...a }) => a),
     lastFinalized,
     /** Festgeschriebene Angebote für den Bezug von Abschlags- und Schlussrechnungen */
     quotes: quotes.map((q) => ({ ...q, number: q.number ?? "" })),
@@ -212,6 +196,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
     const leistungsmonat = await leistungsmonatHinweisFuer(result.invoice);
     // Mahnungen und ob die Rechnung gerade überfällig ist (offen und Fälligkeit vorbei)
     const listed = result.invoice.status === "final" ? (await listInvoices(today(), data))[0] : undefined;
+    const dunnings = await dunningsFor([data]);
     return {
       ...result,
       contact: result.contact && kontaktFuerRolle(result.contact, context.user.role),
@@ -224,7 +209,8 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       ...(context.user.role === "inhaber" ? await correctionDetails(result.invoice) : { correctionBasis: null, correctionRemainder: null }),
       leistungsmonat,
       attachments: attachments.map(({ id, filename, size }) => ({ id, filename, size })),
-      dunnings: await dunningsFor([data]),
+      dunnings,
+      gemahnt: await schonGemahnt(data, dunnings, today()),
       dunningHold: (await dunningHoldsFor([data], today())).get(data) ?? null,
       // Lieferscheine aus der festgeschriebenen Rechnung (#2995); nur für den Inhaber, die Steuerberatung sieht keine Lieferscheine
       deliveryNotes:
@@ -232,6 +218,8 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
           ? await listDeliveryNotes({ invoiceId: data })
           : [],
       mails: result.invoice.status === "final" ? await mailsForInvoice(data) : [],
+      scheduledMail: result.invoice.status === "final" ? await scheduledMailOf({ kind: "rechnung", id: data }) : null,
+      undelivered: result.invoice.status === "final" ? await undeliveredMailsOf({ kind: "rechnung", id: data }) : [],
       /** Weitergabe an das Dokumentenarchiv (Einstellungen › Export) */
       ablage: result.invoice.status === "final" ? await deliveryForInvoice(result.invoice) : null,
       overdue: listed?.listStatus === "ueberfaellig",
@@ -251,8 +239,12 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
             settledOn: listed.settledOn,
             cancelledBy: listed.cancelledBy,
             correctsNumber: listed.correctsNumber,
+            raten: listed.raten,
           }
         : null,
+      /** Vereinbarungen über Raten (#4065), die neueste zuerst; der Stand der Raten steht in statusFacts.raten */
+      ratenzahlungen: result.invoice.kind === "rechnung" ? await ratenzahlungenZu(data) : [],
+      ratenMoeglich: result.invoice.kind === "rechnung" && hoechstensRaten(listed?.open ?? 0) > 1 && !listed?.raten && ratenHindernis(result.invoice) === null,
       writeOffs: result.invoice.status === "final" ? await listWriteOffs({ invoiceId: data }) : [],
       /** Höchstens ausbuchbar: offen, gemindert um offene Korrekturen (#2136), wie es das Ausbuchen auf dem Server prüft */
       ausbuchbar: (listed?.open ?? 0) > 0 ? (await ausbuchbarerRest(data)).rest : 0,
@@ -262,6 +254,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       zahlungVonHand: result.invoice.status === "final" && (await zahlungVonHandMoeglich(context.user.role, { kind: "invoice", invoiceId: data })),
       /** Leistungen, aus denen die Rechnung entstanden ist (Nachweis); die Steuerberatung sieht sie nicht, wie die Seite Leistungen */
       serviceEntries: context.user.role !== "steuerberatung" ? await serviceEntriesOfInvoice(data) : [],
+      recharges: context.user.role !== "vertrieb" ? await rechargesOfInvoice(data) : [], // „vertrieb“ sieht keine Belege (#1519)
       ...(await abschlagLinks(data)),
       kontext: await invoiceEditorContext(context.user.role, result.invoice.status),
       confirmationFrame: await confirmationFrame(data),
@@ -298,8 +291,10 @@ export const saveInvoiceDraft = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.uuid().nullable(), draft: draftSchema, basis: draftVersionSchema.optional(), gezeigt: gezeigterAbzugSchema.optional() }))
   .handler(async ({ data, context }) => {
     const { basis, gezeigt, id } = data;
+    const vertrieb = context.user.role === "vertrieb";
+    if (vertrieb) await pruefeVertriebsentwurf(id, data.draft);
     // Wohin der Kunde zahlt, legt allein der Inhaber fest (#607): ohne die Angabe bleibt, was am Entwurf steht
-    const draft = context.user.role === "vertrieb" ? { ...data.draft, factoring: undefined } : data.draft;
+    const draft = vertrieb ? { ...data.draft, factoring: undefined } : data.draft;
     const saved = id ? await updateDraft(context.user.id, id, draft, basis, undefined, gezeigt) : await createDraft(context.user.id, draft, {}, { gezeigt });
     return { id: saved.id, version: saved.version };
   });

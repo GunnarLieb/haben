@@ -19,14 +19,20 @@ import { MAX_POSITIONEN, positionInputSchema } from "./splits.ts";
 const isoDate = z.iso.date();
 const cents = inCents(z.number().int().min(-100_000_000_00).max(100_000_000_00));
 
+/** Ein Vorschlag darf den Entwurf nicht unspeicherbar machen. EPC erlaubt höhere Beträge als das Belegformular. */
+export function belegBetrag(wert: number | null | undefined) {
+  return cents.safeParse(wert).data ?? null;
+}
+
 const ENTFALLEN = { error: "Kategorie, eigenes Konto, Kostenstellen und Privatanteil stehen in den Positionen. Lade die Seite neu und speichere noch einmal." };
 
-/** Angaben zu einer Anlage, die beim Buchen entsteht */
+/** Angaben zu einer Anlage, die beim Buchen entsteht; mit `assetId` zu einer vorhandenen, die übrigen setzt dann der Server (#3938) */
 const documentAssetSchema = z.object({
   name: z.string().trim().min(1, "Bezeichnung der Anlage fehlt").max(200),
   kind: z.enum(ASSET_KIND_KEYS),
   method: z.enum(ASSET_METHOD_KEYS),
   usefulLifeMonths: z.number().int().min(1).max(600).nullable(),
+  assetId: z.uuid().optional(),
 });
 
 const documentFields = z.object({

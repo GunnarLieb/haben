@@ -100,8 +100,8 @@ export interface UstZeitraum {
 
 /**
  * Voranmeldungszeiträume, deren Fälligkeit bis zum Ende des Horizonts liegt und die noch nicht abgegeben sind, ab dem
- * Monat `ab`. Fälligkeit nach `dueDate`, mit Dauerfristverlängerung einen Monat später (§ 46 UStDV); ohne Voranmeldung
- * (Kleinunternehmer, befreit) gibt es keinen Zeitraum.
+ * Monat `ab`. Fälligkeit nach `dueDate`, mit Dauerfristverlängerung einen Monat später (§ 46 UStDV). Nur Zeiträume mit
+ * Voranmeldung (`abzugebenderZeitraum`): keine befreiten, für Kleinunternehmer nur die mit selbst geschuldeter Steuer.
  */
 export function offeneUstZeitraeume(input: {
   ab: VatPeriod;
@@ -110,12 +110,14 @@ export function offeneUstZeitraeume(input: {
   dauerfrist: readonly DauerfristSetting[];
   abgegeben: readonly VatPeriod[];
   bundesland: Bundesland | null;
+  kleinunternehmerAm?: (letzterMonat: VatPeriod) => boolean;
+  schuldetSelbst?: SchuldetSelbstImZeitraum;
 }): UstZeitraum[] {
   const erledigt = new Set(input.abgegeben.map(periodKey));
   const zeitraeume = new Map<string, UstZeitraum>();
   // Ein Zeitraum ist frühestens einen Monat nach seinem Ende fällig: Monate bis zum Ende des Horizonts genügen
   for (const { year, month } of monthsBetween(input.ab, monthOfDate(input.bis))) {
-    const zeitraum = filingPeriodOfMonth({ year, month }, frequencyAt(input.frequencies, { year, month }));
+    const zeitraum = abzugebenderZeitraum(input.frequencies, { year, month }, input.kleinunternehmerAm, input.schuldetSelbst);
     const key = zeitraum && periodKey(zeitraum);
     if (zeitraum && key && !erledigt.has(key) && !zeitraeume.has(key)) {
       const faellig = dueDate(zeitraum, input.bundesland, dauerfristActiveAt(input.dauerfrist, zeitraum));

@@ -1,21 +1,21 @@
-import { belegartWorte, formatEuro, positionNumbers } from "@haben/core";
+import { belegartWorte, formatEuro, KORREKTUR_MIT_KAUTION, positionNumbers } from "@haben/core";
 import { useNavigate, useRouter, getRouteApi } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { AttachmentNames } from "../../../components/AttachmentNames.tsx";
 import { RechnungVerrechnung } from "../../../components/RechnungVerrechnung.tsx";
+import { MailVerlauf } from "../../../components/MailVerlauf.tsx";
+import { focusOpenMail, isOpen, OPEN_MAIL_ID, ScheduledMailEntry } from "../../../components/ScheduledMail.tsx";
 import { SendMailForm } from "../../../components/SendMail.tsx";
-import { formatDateTime } from "../../../lib/format.ts";
+import { UndeliveredMails } from "../../../components/UndeliveredMails.tsx";
 import { zeigtZahlungskarte } from "../../../lib/invoice.ts";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
-import { useAction } from "../../../lib/use-action.ts";
+import { type Notice, useAction } from "../../../lib/use-action.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import type { CorrectionSelection } from "../../../server/modules/rechnungen/index.ts";
 import { cancelFinalInvoice, correctFinalInvoice } from "../../../server/functions/invoices.ts";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { KorrekturAktionen } from "../../../components/KorrekturAktionen.tsx";
-import { OutcomeStatus } from "../../../components/Status.tsx";
-import { PdfVorschau } from "../../../components/PdfVorschau.tsx";
+import { RechnungVorschau } from "../../../components/RechnungVorschau.tsx";
 import { Ausbuchungen, Payments, useAusbuchen } from "./-rechnung-zahlungen.tsx";
 import { beimKunden, type Detail, naechsterSchritt, titleOf, versendet } from "./-rechnung-daten.ts";
 import { Korrekturen } from "./-rechnung-korrekturen.tsx";
@@ -23,8 +23,11 @@ import { RechnungKopf } from "./-rechnung-kopf.tsx";
 import { RechnungAngaben } from "./-rechnung-angaben.tsx";
 import { RechnungWeiteres } from "./-rechnung-weiteres.tsx";
 import { Mahnverlauf } from "./-rechnung-mahnungen.tsx";
+import { Ratenzahlung } from "./-rechnung-raten.tsx";
 
 const route = getRouteApi("/_app/rechnungen/$id");
+
+type Versandart = "rechnung" | "mahnung" | "ratenzahlung";
 
 export function FinalInvoice({ data }: { data: Detail }) {
   const { invoice, correctedBy } = data;
@@ -36,17 +39,18 @@ export function FinalInvoice({ data }: { data: Detail }) {
   const router = useRouter();
   const { busy, notice, run } = useAction();
   const ausbuchen = useAusbuchen();
-  /** Was gerade per E-Mail versendet wird: die Rechnung oder eine Mahnung */
-  const [mailing, setMailing] = useState<{ kind: "rechnung" | "mahnung"; id: string } | null>(null);
-  const [mailNotice, setMailNotice] = useState<string | null>(null);
-  const startMail = (kind: "rechnung" | "mahnung", id: string) => {
+  /** Was gerade per E-Mail versendet wird: die Rechnung, eine Mahnung oder die Vereinbarung über Raten */
+  const [mailing, setMailing] = useState<{ kind: Versandart; id: string } | null>(null);
+  const [mailNotice, setMailNotice] = useState<Notice>(null);
+  const startMail = (kind: Versandart, id: string) => {
     setMailNotice(null);
     setMailing({ kind, id });
   };
-  const mailDone = (message: string) => {
+  const mailDone = async (message: string) => {
+    // sync: erst der neue Stand, dann die Meldung; sonst rollt sie beim Neuladen wieder aus dem Bild
+    await router.invalidate({ sync: true });
     setMailing(null);
-    setMailNotice(message);
-    void router.invalidate();
+    setMailNotice({ tone: "ok", text: message, fokus: true });
   };
   const cancelled = correctedBy.find((c) => c.kind === "storno" && c.status === "final");
   const canAmend = inhaber && invoice.kind === "rechnung" && !cancelled;
@@ -61,7 +65,12 @@ export function FinalInvoice({ data }: { data: Detail }) {
       <NoticeBanner notice={notice} />
 
       <div className="grid-main">
-        <PdfVorschau src={`/api/rechnung/${invoice.id}/pdf`} title={`PDF der ${belegartWorte(invoice.documentType).wort} ${invoice.number}`} />
+        <RechnungVorschau
+          id={invoice.id}
+          title={`PDF der ${belegartWorte(invoice.documentType).wort} ${invoice.number}`}
+          fremd={invoice.externalSource === "fremdsystem"}
+          karte
+        />
         <div className="stack">
           <RechnungAngaben data={data} cancelled={cancelled} />
 
@@ -73,6 +82,19 @@ export function FinalInvoice({ data }: { data: Detail }) {
             notice={mailNotice}
             onSend={() => startMail("rechnung", invoice.id)}
             onDone={mailDone}
+            onCancel={() => {
+              setMailing(null);
+              focusOpenMail();
+            }}
+            onNotice={setMailNotice}
+          />
+
+          <Ratenzahlung
+            data={data}
+            inhaber={inhaber}
+            mailingId={mailing?.kind === "ratenzahlung" ? mailing.id : undefined}
+            onMail={(id) => startMail("ratenzahlung", id)}
+            onMailDone={mailDone}
           />
 
           <Mahnverlauf
@@ -92,6 +114,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
               open={data.open}
               cashable={kasse && invoice.kind !== "storno" && invoice.currency === "EUR"}
               zahlungVonHand={data.zahlungVonHand}
+              ratenMoeglich={data.ratenMoeglich}
             />
           )}
 
@@ -121,51 +144,52 @@ function MailKarte({
   notice,
   onSend,
   onDone,
+  onCancel,
+  onNotice,
 }: {
   data: Detail;
   inhaber: boolean;
   primaer: boolean;
   formOffen: boolean;
-  notice: string | null;
+  notice: Notice;
   onSend: () => void;
   onDone: (message: string) => void;
+  onCancel: () => void;
+  onNotice: (notice: Notice) => void;
 }) {
-  const { invoice } = data;
+  const { invoice, scheduledMail } = data;
+  const titel = (m: { kind: string }) => (m.kind === "rechnung" ? titleOf(invoice) : m.kind === "mahnung" ? "Mahnung" : "Ratenzahlung");
   return (
     <section className="card" aria-labelledby="mail-heading">
       <h2 id="mail-heading">Per E-Mail</h2>
-      {data.mails.length > 0 ? (
-        data.mails.map((m) => (
-          <div key={m.id} className="history-row">
-            <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-              {m.kind === "mahnung" ? "Mahnung" : titleOf(invoice)} an {m.recipient}
-              <span className="small muted" style={{ display: "block" }}>
-                {formatDateTime(m.createdAt)}
-                {!m.ok && ` · ${m.error}`}
-                {m.ok && m.sentFolder && ` · abgelegt in „${m.sentFolder}“`}
-                {m.ok && m.sentFolderError && ` · ${m.sentFolderError}`}
-              </span>
-              <AttachmentNames names={m.attachments} />
-            </div>
-            <OutcomeStatus ok={m.ok}>{m.ok ? "Gesendet" : "Fehlgeschlagen"}</OutcomeStatus>
-          </div>
-        ))
-      ) : (
-        <p className="small muted" style={{ margin: 0 }}>
-          Noch nicht per E-Mail versendet.
-        </p>
-      )}
-      {notice && (
-        <div className="banner banner-ok" role="status">
-          {notice}
-        </div>
+      <UndeliveredMails kind="rechnung" id={invoice.id} mails={data.undelivered} titel={titel} readOnly={!inhaber} onDismissed={onNotice} />
+      <MailVerlauf mails={data.mails} titel={titel} />
+      <NoticeBanner notice={notice} />
+      {scheduledMail && !formOffen && (
+        <ScheduledMailEntry
+          kind="rechnung"
+          id={invoice.id}
+          scheduled={scheduledMail}
+          readOnly={!inhaber}
+          primary={primaer}
+          onEdit={onSend}
+          onCancelled={onNotice}
+        />
       )}
       {!inhaber ? null : formOffen ? (
-        // Redact zählt die Zeilen des Protokolls darüber mit: ohne key entstünde das Formular nach einem Fehlversuch neu, das Getippte wäre weg
-        <SendMailForm key="mail" kind="rechnung" art={invoice.documentType} id={invoice.id} onDone={onDone} />
-      ) : (
+        <SendMailForm
+          // Redact zählt die Zeilen des Protokolls darüber mit: ohne key entstünde das Formular nach einem Fehlversuch neu, das Getippte wäre weg
+          key="mail"
+          kind="rechnung"
+          art={invoice.documentType}
+          id={invoice.id}
+          scheduled={scheduledMail}
+          onDone={onDone}
+          onCancel={isOpen(scheduledMail) ? onCancel : undefined}
+        />
+      ) : isOpen(scheduledMail) ? null : (
         <div className="actions">
-          <button type="button" className={primaer ? "btn btn-primary" : "btn"} onClick={onSend}>
+          <button type="button" id={OPEN_MAIL_ID} className={primaer ? "btn btn-primary" : "btn"} onClick={onSend}>
             {versendet(data.mails) ? "Erneut senden" : `${titleOf(invoice)} senden`}
           </button>
         </div>
@@ -229,6 +253,7 @@ function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<t
         waehrung={invoice.currency}
         preise={invoice.priceMode}
         rest={data.correctionRemainder}
+        gesperrt={data.lines.some((line) => line.kaution) ? `${KORREKTUR_MIT_KAUTION}.` : null}
         onCancel={() => setConfirming(true)}
         onCorrect={onCorrect}
       />

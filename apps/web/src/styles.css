@@ -115,7 +115,7 @@
     --check-spalte: 24px;
     /* Feiner Schatten unter Karten und Knöpfen, Fläche beim Überfahren, Dauer der Übergänge */
     --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.05);
-    /* Für Betreiber (#3241, docs/installation-instanzen.md): Bild über dem Grund (Ebenen der Kurzschrift background ohne
+    /* Für Betreiber (#3241, docs/installation-marke.md): Bild über dem Grund (Ebenen der Kurzschrift background ohne
        Farbe, auch mit fixed), Schatten der Karten, Glas schwebender Flächen, Fokusring und aktiver Reiter.
        Ohne eigenes CSS wie bisher. Keine Regel für ::selection: WebKit zeichnet die Auswahl sonst nicht mehr selbst */
     --ground-image: none;
@@ -473,6 +473,8 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
   .page-head > .actions, .page-head > .stack { margin-left: auto; }
   .page-head > .actions, .page-head > .stack > .actions { justify-content: flex-end; }
 }
+/* Ein langes Wort (Firma, Darlehen) bricht um, statt die Seite am Handy zu verbreitern (WCAG 1.4.10) */
+.page-head h1 { overflow-wrap: break-word; }
 .page-head .eyebrow { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 /* Satz unter dem Gruß der Übersicht, am Desktop unter dem Kopf, am Handy darin (DESIGN.md, Seitenkopf). Nur eine
    Fassung ist sichtbar; display: none nimmt die andere auch Screenreadern. */
@@ -581,6 +583,7 @@ code { overflow-wrap: anywhere; }
 .combobox input[role="combobox"] { padding-right: var(--field-end); }
 .combobox input::placeholder { text-overflow: ellipsis; }
 .artikelrabatte input::placeholder { color: var(--muted); opacity: 1; }
+:is(.fints-zugang, .vivid-zugang) ::placeholder { color: var(--muted); opacity: 1; }
 /* Freier Text mit Vorschlägen (Ort zur PLZ): ohne Pfeil, sonst wirkte das Feld wie eine feste Auswahl; ohne Symbole im Feld */
 .combobox.combobox-no-arrow { --field-end: 12px; }
 .combobox.combobox-no-arrow input { background-image: none; }
@@ -959,6 +962,15 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 /* Fieldset als Abschnitt ohne Browser-Rahmen; die Legende ist seine Überschrift */
 .fieldset-plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .fieldset-plain > legend { padding: 0; margin-bottom: 12px; font-size: 14px; font-weight: 600; color: var(--ink); }
+/* Referenznummern am Beleg (OrderReferenceFields): Art und Nummer nebeneinander, schmal untereinander, mit mehr Luft zwischen den
+   Zeilen als darin. Der Mülleimer steht neben dem Eingabefeld, nicht neben Name und Hinweis */
+.referenzen { grid-column: 1 / -1; }
+.referenz-liste { display: flex; flex-direction: column; gap: 24px; }
+.referenz-zeile { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; }
+.referenz-zeile > .field { flex: 1 1 220px; min-width: 0; }
+.referenz-zeile > .referenz-angaben { flex: 2 1 300px; min-width: 0; }
+.referenz-nummer { display: flex; align-items: center; gap: 8px; }
+.referenz-nummer > :first-child { flex: 1; min-width: 0; }
 /* Neben einer Warnung, die schwerer wiegen muss (Zustimmungsseite für KI-Assistenten) */
 .fieldset-plain > .legende-leise { font-weight: 500; }
 /* Wiederholte Gruppe in einem Formular (Anteilseigner, Vertrag): Fläche statt Trennlinie */
@@ -1269,7 +1281,7 @@ section.elster-zu { gap: 4px; }
 .vorpruefung-erledigt li { display: flex; align-items: center; gap: 8px; }
 .vorpruefung-erledigt svg { flex: none; color: var(--accent-ink); }
 .todo-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--muted); }
-.todo-body { display: flex; flex-direction: column; gap: 2px; flex-grow: 1; }
+.todo-body { display: flex; flex-direction: column; gap: 2px; flex-grow: 1; overflow-wrap: anywhere; }
 .todo-title { font-weight: 500; }
 .todo-action { font-size: 13px; color: var(--link); font-weight: 500; white-space: nowrap; }
 /* Am Handy steht der Punkt an der Innenkante der Karte wie ihr Titel, „n weitere“ und „Alle n …“ darunter ebenso; die Fläche beim
@@ -1296,6 +1308,9 @@ section.elster-zu { gap: 4px; }
 /* Zugeklappt nimmt der Rest keinen Abstand der Liste ein: `hidden="until-found"` blendet nur den Inhalt aus, das Element
    bliebe sonst ein Eintrag der Liste mit 0px Höhe und 12px Abstand davor */
 .trimmed-rest[hidden] { position: absolute; }
+/* Bleibt beim Scrollen stehen: Wer weit unten in der Liste etwas ändert, sieht das Ergebnis und bleibt an seiner Stelle */
+.trimmed-dialog-notice { position: sticky; top: 0; z-index: 1; padding-block: 8px; background: var(--surface); }
+.form-dialog > form:has(> .trimmed-dialog-notice) { scroll-padding-top: 88px; }
 .trimmed-dialog-items { display: flex; flex-direction: column; gap: 12px; }
 
 /* Kennzahlentabelle */
@@ -1407,7 +1422,16 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 /* Abrechnen mehrerer Kunden (#2552): Kästchen, Kunde, Einträge, Stunden, Netto */
 .billing-overview-cols { grid-template-columns: 28px minmax(0, 1fr) 80px 96px 112px; }
 .proof-cols { grid-template-columns: 90px minmax(0, 1fr) 90px; }
-.own-account-cols { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 0.8fr) auto; }
+/* Umbruch nach der Breite der Liste: Neben dem Menü der Einstellungen ist sie schon bei mittleren Fenstern schmal */
+.own-account-liste { container: own-account-liste / inline-size; }
+.own-account-cols { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr) 302px; padding-block: 8px; }
+.own-account-aktionen { flex-wrap: nowrap; justify-content: flex-end; }
+@container own-account-liste (max-width: 619px) {
+  .own-account-cols { grid-template-columns: 70px minmax(0, 1fr); row-gap: 8px; }
+  .own-account-cols > :nth-child(3), .own-account-cols > :nth-child(4) { grid-column: 1 / -1; }
+  .own-account-aktionen { flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
+  .table-row.head.own-account-cols { display: none; }
+}
 .own-account-rename input { flex: 1 1 140px; min-width: 0; }
 .contact-cols { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) 200px; }
 .table-row .row-title { font-weight: 500; color: var(--accent-ink); }
@@ -1528,10 +1552,6 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
   .billing-overview-cols > :nth-child(1) { grid-row: 1 / span 2; align-self: start; padding-top: 4px; }
   .billing-overview-cols > :nth-child(2) { grid-column: 2 / -1; }
   .table-row.head.billing-overview-cols { display: none; }
-  .own-account-cols { grid-template-columns: 70px minmax(0, 1fr); row-gap: 6px; }
-  .own-account-cols > :nth-child(3), .own-account-cols > :nth-child(4) { grid-column: 1 / -1; }
-  .own-account-cols > :nth-child(4) { justify-content: flex-start !important; }
-  .table-row.head.own-account-cols { display: none; }
   .contact-cols { grid-template-columns: minmax(0, 1fr) auto; padding-top: 8px; padding-bottom: 8px; }
   .contact-cols > :nth-child(2), .contact-cols > :nth-child(4) { display: none; }
   .table-row.head.contact-cols { display: none; }
@@ -1750,6 +1770,7 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
    trennt. Art.-Nr., Beschreibung, Zahlen und Meldungen beginnen so an der Kante der Zeile und haben die
    ganze Breite; eine Alternative rückt um --einzug ein. In Serie und Auftragsbestätigung steht der Kopf noch in der Reihe */
 .positionen-beleg-rahmen { --einzug: 24px; }
+.positionen-laufend { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .positionen-beleg-rahmen .line-row.line-alternative { position: relative; margin-left: var(--einzug); }
 /* Haarlinie unter der Mitte des Griffs, von der Hauptposition durch alle ihre Alternativen: zeigt, was zu ihr gehört (#355).
    Sie reicht über den Abstand im Block (12 px) bis an die Zeile davor */
@@ -2070,9 +2091,12 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 /* Zwei IBANs zum Vergleichen, linksbündig untereinander. Eine deutsche passt bis 360px neben ihren Begriff, darunter steht sie unter ihm */
 .facts-iban { column-gap: 8px; }
 .facts-iban dd { text-align: left; }
+/* Lange Begriffe und Werte (Darlehen) stehen dort ebenso untereinander; ein langes Wort im Namen eines Kontos bricht um */
+.facts-lang dd { overflow-wrap: break-word; }
 @media (max-width: 359px) {
-  .facts-iban { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
-  .facts-iban dd + dt { margin-top: 8px; }
+  .facts-iban, .facts-lang { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .facts-lang dd { text-align: left; }
+  :is(.facts-iban, .facts-lang) dd + dt { margin-top: 8px; }
 }
 /* „Letzte Rechnungen“: Die Zeilen teilen die Spalten der Liste (subgrid). Die Nummer ist so breit wie die längste, höchstens
    40 %; eine längere bricht um (.table-row > .mono, #2465). Kunde, Betrag und Status stehen bündig untereinander */
@@ -2504,7 +2528,7 @@ fieldset.beleg-weitere-felder { border: 0; padding: 0; margin: 0; min-width: 0; 
 .buchungszeilen tfoot > tr > * { border-top: 1px solid var(--line); font-weight: 600; }
 .buchungszeilen .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Während neu gerechnet wird, steht das alte Ergebnis blass da */
-.so-wird-gebucht-inhalt .veraltet, .beleg-umsaetze.veraltet { opacity: 0.55; transition: opacity var(--fade); }
+.so-wird-gebucht-inhalt .veraltet, .beleg-umsaetze.veraltet, .datev-stand.veraltet { opacity: 0.55; transition: opacity var(--fade); }
 /* Eine Liste, die der Server neu auswählt, verblasst erst nach 0,3 s, damit sie bei einer schnellen Antwort nicht flackert */
 .table.veraltet, .filter-ende.veraltet { opacity: 0.55; transition: opacity var(--fade) 0.3s; }
 @media (prefers-reduced-motion: reduce) { .table.veraltet, .filter-ende.veraltet { transition: opacity 0s 0.3s !important; } }
@@ -2723,8 +2747,62 @@ fieldset.card > legend + * { clear: both; }
   --pdf-viewer-backdrop: var(--ground); --pdf-viewer-surface: var(--surface); --pdf-viewer-border: var(--line); --pdf-viewer-hover: var(--hover); --pdf-viewer-focus: var(--focus); --pdf-viewer-page-shadow: var(--paper-shadow);
   --pdf-viewer-muted: var(--muted); --pdf-viewer-button-size: 36px; --pdf-viewer-icon-size: 16px; --pdf-viewer-gap: 16px; }
 @media (pointer: coarse) { .beleg-ansicht :is(.pdf-viewer, .pdf-viewer-toolbar) { --pdf-viewer-button-size: 44px; } }
-.preview-pane-file > .beleg-ansicht, .preview-dialog-body > .beleg-ansicht { flex: 1 1 auto; height: auto; min-height: 0; border: 0; border-radius: 0; }
-.preview-dialog-body:has(> .beleg-ansicht) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+:is(.preview-pane-file, .preview-dialog-body, .beleg-mit-e-rechnung) > .beleg-ansicht { flex: 1 1 auto; height: auto; min-height: 0; border: 0; border-radius: 0; }
+.preview-dialog-body:has(> :is(.beleg-ansicht, .beleg-mit-e-rechnung, .e-rechnung)) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+/* E-Rechnung aus dem XML (#3902), bei ZUGFeRD mit Umschalter über Darstellung oder PDF */
+.beleg-mit-e-rechnung { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 0; }
+.beleg-mit-e-rechnung > .segmented { align-self: flex-start; margin: 8px 12px; }
+.beleg-mit-e-rechnung > .beleg-ansicht { height: var(--viewer-height); }
+/* Das gespeicherte PDF einer übernommenen Rechnung in der Überblendung (Bankseite): Die Hülle nimmt ihr den Abstand des Dialogs */
+.preview-dialog-body > .beleg-mit-e-rechnung > .pdf-vorschau { flex: 1 1 auto; min-height: 0; padding: 0 12px 12px; }
+.preview-dialog-body > .beleg-mit-e-rechnung > .pdf-vorschau > .pdf-frame { flex: 1 1 auto; height: auto; min-height: 0; }
+/* In der Karte auf der Seite der Rechnung; am Handy bleiben Angaben und Aktionen darunter erreichbar, wie im Fenster der Liste */
+.rechnung-darstellung .beleg-mit-e-rechnung > .segmented { margin: 0 0 4px; }
+/* Ohne Darstellung (keine E-Rechnung, „vertrieb“) steht das PDF wie bei eigenen Rechnungen: keine Karte, keine Karte in der Karte */
+.rechnung-darstellung:not(:has(> .beleg-mit-e-rechnung)) { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.rechnung-darstellung .e-rechnung { padding-inline: 0; }
+@media (max-width: 640px) { .rechnung-darstellung .e-rechnung { max-height: 60dvh; } }
+.e-rechnung { flex: 1 1 auto; max-height: var(--viewer-height); min-height: 0; overflow: auto; padding: 4px 16px 16px; background: var(--surface); overflow-wrap: anywhere; }
+/* Nur unmittelbar darin: Im Fenster der Listen rollt die Darstellung in ihrem eigenen Feld */
+:is(.preview-pane-file, .preview-dialog-body) > .e-rechnung, :is(.preview-pane-file, .preview-dialog-body) > .beleg-mit-e-rechnung > .e-rechnung { max-height: none; }
+.e-rechnung:focus-visible { outline-offset: -2px; }
+.e-rechnung :is(h2, h3, h4) { margin: 16px 0 4px; font-size: 14px; font-weight: 600; }
+.e-rechnung h2 { font-size: 16px; }
+.beleg-mit-e-rechnung > .banner { margin: 8px 12px 0; }
+.e-rechnung-untergruppe { padding-left: 12px; border-left: 2px solid var(--line-soft); }
+.e-rechnung-angaben { margin: 0; }
+/* Schmale Spalte und Handy: Der Wert bricht unter den Namen um, ohne Size-Container (die Ansicht steht auch in Editoren) */
+.e-rechnung-angaben > div { display: flex; flex-wrap: wrap; column-gap: 12px; padding: 4px 0; border-top: 1px solid var(--line-soft); }
+.e-rechnung-angaben dt { flex: 0 1 8.5rem; overflow-wrap: break-word; color: var(--muted); }
+.e-rechnung-angaben dd { font-variant-numeric: tabular-nums; flex: 1 1 6.5rem; min-width: 0; margin: 0; white-space: pre-line; }
+/* Passt beides nicht in eine Zeile, rückt der Betrag darunter, statt Name oder Betrag zu zerreißen */
+.e-rechnung-summen > div { justify-content: space-between; }
+.e-rechnung-summen dt, .e-rechnung-summen dd { flex: 0 1 auto; }
+.e-rechnung-summen dd { margin-left: auto; text-align: right; }
+.e-rechnung-angaben > .e-rechnung-lang > dd { flex-basis: 100%; margin-left: 0; text-align: left; }
+.e-rechnung-summen > .e-rechnung-gesamt { border-top-color: var(--line); font-weight: 600; }
+.e-rechnung-gesamt dt { color: var(--ink); }
+.e-rechnung-text { margin: 0; white-space: pre-line; }
+/* Gepunktet unterstrichen: Hier sagt der Tooltip den Code */
+.e-rechnung-code { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+.e-rechnung-positionen { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.e-rechnung-positionen :is(th, td) { padding: 4px 8px 4px 0; border-top: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
+.e-rechnung-positionen th { color: var(--muted); font-weight: 400; }
+.e-rechnung-positionen :is(th, td):last-child { padding-right: 0; text-align: right; white-space: nowrap; }
+.e-rechnung-positionen td > span { display: block; white-space: pre-line; }
+.e-rechnung-positionen :is(th, td):first-child { width: 1%; white-space: nowrap; }
+/* Aufklappzeilen wie die Gruppen darüber: dieselbe Kante und Überschrift, die Auskunft bleibt in der Zeile */
+.e-rechnung .form-section-zu > details > summary, .e-rechnung .form-section-inhalt { padding-inline: 0; }
+.e-rechnung .form-section-zu > details > summary > h3 { margin: 0; color: var(--ink); font-size: 14px; font-weight: 600; }
+.e-rechnung .form-section-kurz { flex: 1 1 0; min-width: 0; color: var(--muted); }
+.e-rechnung-anhaenge { margin: 0; padding: 0; list-style: none; }
+.e-rechnung-anhaenge li { display: flex; flex-direction: column; align-items: flex-start; padding: 4px 0; border-top: 1px solid var(--line-soft); }
+.e-rechnung-anhaenge a { display: inline-flex; align-items: center; min-height: 24px; }
+@media (pointer: coarse) { .e-rechnung-anhaenge a { min-height: 44px; } }
+.beleg-mit-e-rechnung > .e-rechnung { border-top: 1px solid var(--line-soft); }
+/* Im Fenster und im Blatt rollt am Ende nicht die Seite dahinter weiter */
+:is(.preview-pane-file, .preview-dialog-body) .e-rechnung { overscroll-behavior: contain; }
+.beleg-laedt { padding: 16px; }
 /* Wie die alte Leiste: eine Zeile auf --surface mit Haarlinie, Schrift 13 px und wenig Abstand zwischen den Teilen (4 px,
    schmal 2 px), damit sie neben dem Formular in eine Zeile passt (DESIGN.md, „Seitenansicht des Belegs“) */
 .beleg-ansicht-leiste { flex-shrink: 0; padding: 4px 4px 4px 12px; border-bottom: 1px solid var(--line-soft); background: var(--surface); font-size: 13px; }
@@ -2885,6 +2963,17 @@ summary { cursor: pointer; min-height: 24px; }
 /* Zahlungsplan im Angebot und in den Vorlagen: je Zahlung Bezeichnung, Anteil, Fälligkeit, Betrag */
 .plan-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) auto; gap: 8px; align-items: end; margin: 0; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line-soft); min-width: 0; }
 .plan-amount { align-self: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Ratenzahlung vereinbaren: je Rate Nummer, Termin, Betrag; die Felder so schmal, dass Termin und Betrag beieinander stehen */
+.raten-zeile { display: grid; grid-template-columns: 20px minmax(0, 240px) minmax(0, 240px) 44px; gap: 8px; align-items: start; margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line-soft); min-width: 0; }
+.raten-zeile > .btn-icon { margin-top: 24px; }
+.raten-nr { margin-top: 36px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Am Handy steht der Betrag mit dem Mülleimer unter dem Termin, sonst ist das Datum abgeschnitten; die Folge bleibt die im Markup */
+@media (max-width: 640px) {
+  .raten-zeile { grid-template-columns: 20px minmax(0, 1fr) 44px; }
+  .raten-zeile > .raten-nr + .field { grid-column: 2 / -1; }
+  .raten-zeile > .raten-nr + .field + .field { grid-column: 2; }
+}
+.raten-summe { text-align: right; min-height: 1.4em; }
 /* Auswahl des Kunden im Angebot und Vorlagen in den Einstellungen */
 .choice-group { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .choice-group > legend:not(.visually-hidden) { padding: 0; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
@@ -3000,6 +3089,10 @@ summary { cursor: pointer; min-height: 24px; }
 .rand-felder-paar { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)); gap: 12px; }
 .layout-options { display: grid; gap: 12px; justify-items: start; margin-top: 8px; }
 .layout-options h3, .layout-options p { margin: 0; }
+/* Namen von Layouts und Werten aus einem eigenen Layout: ein langes Wort bricht um, statt die Spalte zu verbreitern */
+.layout-options, .layout-muster-optionen, .design-logo-row ~ .field-hint { overflow-wrap: anywhere; }
+/* Hinweise unter Größe und Stelle des Logos: Abstand wie in .field, jeder in eigener Zeile */
+.design-logo-row ~ .field-hint { display: block; margin-top: 8px; }
 .design-logo-row .segmented .btn { padding-inline: 8px; }
 .segmented { display: inline-flex; }
 .segmented .btn { min-width: 44px; min-height: 44px; border-radius: 0; margin-left: -1px; }
@@ -3122,6 +3215,14 @@ fieldset.optionsfelder > legend { margin-bottom: 4px; }
 .logo-upload p { margin: 0; }
 .logo-upload img { align-self: flex-start; max-height: 64px; max-width: 220px; object-fit: contain; background: #fff; padding: 6px; border: 1px solid var(--line); border-radius: calc(var(--small-radius) * 1.5); }
 .logo-upload .actions { flex-wrap: wrap; }
+/* Bild des Artikels (#3342): im Formular mit Auswahl und Knopf daneben, an der Angebotsposition kleiner. Weißer Grund wie das Papier */
+.artikelbild { flex: none; width: 96px; height: 96px; object-fit: contain; background: #fff; padding: 4px; border: 1px solid var(--line); border-radius: var(--small-radius); }
+.artikelbild-feld { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* Ein langer Dateiname wird gekürzt, statt die Seite breiter zu machen */
+.artikelbild-feld .file-picker { min-width: 0; max-width: 100%; }
+.line-bild { display: flex; align-items: center; gap: 12px; }
+.line-bild .artikelbild { width: 64px; height: 64px; }
+.line-bild-aus .artikelbild { opacity: 0.45; }
 /* Auszeichnungen bleiben in der Vorschau an die vorhandene Schrift gebunden. */
 .formatted-text strong { font-weight: 600; }
 .formatted-text u { text-underline-offset: 0.15em; }

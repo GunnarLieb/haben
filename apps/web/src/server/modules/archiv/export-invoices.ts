@@ -54,6 +54,7 @@ export async function* invoiceFiles(year: number, problems: string[]): AsyncGene
     }
     if (files?.xml) {
       xmlPath = uniquePath(usedInvoicePaths, `${stem}.xml`);
+      // Ohne xmlBytes: Die Datei muss zum SHA-256 in der rechnungen.csv passen; das Original steckt im PDF daneben
       yield { path: xmlPath, content: encoder.encode(files.xml), compress: true };
     }
     invoiceRows.push(invoiceRow(invoice, invoiceNumbers, pdfPath, xmlPath));
@@ -165,6 +166,7 @@ export async function* quoteFiles(year: number, problems: string[]): AsyncGenera
       gross: schema.quotes.gross,
       currency: schema.quotes.currency,
       decision: schema.quotes.decision,
+      recurrence: schema.quotes.recurrence,
       invoiceNumber: schema.invoices.number,
       lockedAt: schema.quotes.lockedAt,
       pdfSha256: schema.quotes.pdfSha256,
@@ -199,6 +201,7 @@ export async function* quoteFiles(year: number, problems: string[]): AsyncGenera
         quote.pdfSha256,
         pdfPath.replace(/^angebote\//, ""),
         quote.id,
+        quote.recurrence ?? "",
       ]);
     }
     yield {
@@ -219,6 +222,7 @@ export async function* quoteFiles(year: number, problems: string[]): AsyncGenera
           "SHA-256 PDF",
           "Datei PDF",
           "ID",
+          "Intervall laufender Positionen",
         ],
         quoteRows,
       ),
